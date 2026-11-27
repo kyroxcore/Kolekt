@@ -1,0 +1,436 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { api } from "../api";
+import {
+  AiNote, Avatar, Button, Card, ErrorBox, Field, LinkButton, Loader, Meter, Modal, OperatorPicker, RoleTag, Ring,
+  Segmented, Stat, Tag, useApi, useToast,
+} from "../components/ui";
+import { dateFr, daysLeftLabel, fmt, opLabel, pct, short, timeFr, phoneFr } from "../utils";
+
+export const VENDOR_STATE = {
+  paid: { label: "Payé", tone: "mint" },
+  ready: { label: "Prêt à payer", tone: "sun" },
+  validating: { label: "En validation", tone: "plum" },
+  waiting: { label: "En attente", tone: "neutral" },
+  unapproved: { label: "À approuver", tone: "coral" },
+};
+export const PAYOUT_STATE = {
+  pending: { label: "En validation", tone: "sun" },
+  rejected: { label: "Refusé", tone: "coral" },
+  transferred: { label: "Transféré", tone: "mint" },
+  confirmed: { label: "Confirmé", tone: "mint" },
+  manual: { label: "Payé hors appli", tone: "mint" },
+};
+
+function Transparency({ c, refEl }) {
+  const [tab, setTab] = useState("contrib");
+  const audit = useApi(tab === "audit" ? `/collectes/${c.id}/audit` : null);
+  const unpaid = c.members.filter((m) => m.role !== "organizer" && m.paid_total === 0);
+  return (
+    <Card className="board" ref={refEl}>
+      <div className="board-head">
+        <h3>Tableau transparent</h3>
+        <span className="live"><i /> en direct</span>
+      </div>
+      <Segmented small value={tab} onChange={setTab} options={[
+        { value: "contrib", label: `Contributions (${c.contributions.length})` },
+        { value: "members", label: `Qui manque (${unpaid.length})` },
+        { value: "out", label: `Sorties (${c.payouts.length})` },
+        { value: "audit", label: "Journal" },
+      ]} />
+      {tab === "contrib" && (
+        <ul className="ledger">
+          {c.contributions.length === 0 && <li className="muted">Aucune contribution pour l'instant.</li>}
+          {c.contributions.map((k) => (
+            <li key={k.id}>
+              <Avatar name={k.contributor} size={30} />
+              <span className="grow"><b>{k.contributor}</b><small>{dateFr(k.created_at, { day: "2-digit", month: "short" })} · {timeFr(k.created_at)} · {opLabel(k.operator)}</small></span>
+              <b className="plus">+{fmt(k.amount)}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+      {tab === "members" && (
+        <ul className="ledger">
+          {c.members.filter((m) => m.role !== "organizer").map((m) => (
+            <li key={m.id}>
+              <span className={`dot ${m.paid_total ? "ok" : "no"}`} />
+              <span className="grow"><b>{m.full_name}</b><small>{m.role === "validator" ? "Validateur" : "Membre"}</small></span>
+              {m.paid_total ? <Tag tone="mint">Payé · {fmt(m.paid_total)}</Tag> : <Tag tone="neutral">Pas encore</Tag>}
+            </li>
+          ))}
+          {c.stats.expected > c.members.length && (
+            <li className="muted">+ {c.stats.expected - c.members.length} participant(s) attendu(s) n'ont pas encore rejoint</li>
+          )}
+        </ul>
+      )}
+      {tab === "out" && (
+        <ul className="ledger">
+          {c.payouts.length === 0 && <li className="muted">Aucun paiement sortant.</li>}
+          {c.payouts.map((p) => (
+            <li key={p.id}>
+              <span className={`dot ${p.status === "pending" ? "wait" : p.status === "rejected" ? "no" : "ok"}`} />
+              <Link to={`/paiements/${p.id}`} className="grow">
+                <b>{p.vendor.service}</b>
+                <small>{p.vendor.holder_name} · {opLabel(p.operator)} {phoneFr(p.vendor.phone)} · {p.reference}{p.reason ? ` · ${p.reason}` : ""}</small>
+              </Link>
+              <span className="right-col">
+                <b className="minus">−{fmt(p.amount)}</b>
+                <Tag tone={PAYOUT_STATE[p.status].tone}>{PAYOUT_STATE[p.status].label}</Tag>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {tab === "audit" && (
+        <ul className="ledger audit">
+          {!audit.data ? <Loader /> : audit.data.map((a) => (
+            <li key={a.id}>
+              <span className={`dot ${a.level}`} />
+              <span className="grow"><b>{a.label}</b><small>{a.actor || "Système"}</small></span>
+              <span className="muted">{dateFr(a.created_at, { day: "2-digit", month: "2-digit" })} {timeFr(a.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function AiPanel({ c }) {
+  const [summary, setSummary] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [q, setQ] = useState("");
+  const [answer, setAnswer] = useState(null);
+  const [asking, setAsking] = useState(false);
+  const load = async () => {
+    setLoading(true);
+    try {
+      setSummary(await api(`/collectes/${c.id}/ai/summary`, { method: "POST" }));
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { load(); }, [c.stats.collected, c.stats.paid_out]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ask = async (question) => {
+    setQ(question);
+    setAsking(true);
+    try {
+      setAnswer(await api(`/collectes/${c.id}/ai/ask`, { method: "POST", body: { question } }));
+    } finally {
+      setAsking(false);
+    }
+  };
+  return (
+    <AiNote title="Résumé de la caisse" loading={loading} onRefresh={load}>
+      <p>{summary?.text}</p>
+      <form className="ai-ask" onSubmit={(e) => { e.preventDefault(); q.trim() && ask(q); }}>
+        <input placeholder="Pose une question : combien reste-t-il ?" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button disabled={asking}>{asking ? "…" : "Demander"}</button>
+      </form>
+      <div className="chips">
+        {["Combien reste-t-il ?", "Qui n'a pas payé ?"].map((s) => <button key={s} type="button" className="chip sm" onClick={() => ask(s)}>{s}</button>)}
+      </div>
+      {answer && <p className="ai-answer">{answer.text}</p>}
+    </AiNote>
+  );
+}
+
+function RemindModal({ c, open, onClose }) {
+  const toast = useToast();
+  const [tone, setTone] = useState("amical");
+  const [data, setData] = useState(null);
+  const [text, setText] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const gen = async (t = tone) => {
+    setLoading(true);
+    try {
+      const d = await api(`/collectes/${c.id}/ai/reminder`, { method: "POST", body: { tone: t } });
+      setData(d);
+      setText(d.text);
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { if (open) gen(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const send = async () => {
+    setSending(true);
+    try {
+      const r = await api(`/collectes/${c.id}/remind`, { method: "POST", body: { text } });
+      toast(`Relance envoyée à ${r.sent} membre(s)`);
+      onClose();
+    } catch (e) {
+      toast(e.message, "err");
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="Relancer les retardataires"
+      footer={<>
+        <a className="btn btn-whatsapp" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${c.share_url}`)}`}>WhatsApp</a>
+        <Button loading={sending} onClick={send} disabled={!text}>Notifier dans l'appli</Button>
+      </>}>
+      <div className="stack">
+        <Field label="Ton du message">
+          <Segmented small value={tone} onChange={(t) => { setTone(t); gen(t); }}
+            options={[{ value: "amical", label: "Amical" }, { value: "formel", label: "Formel" }, { value: "pressant mais poli", label: "Pressant" }]} />
+        </Field>
+        <AiNote title="Message rédigé par l'IA" loading={loading} onRefresh={() => gen()}>
+          <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
+        </AiNote>
+        {data && (
+          <p className="note">
+            {data.unpaid.length ? <>Destinataires : {data.unpaid.join(", ")}</> : "Tous les membres inscrits ont payé."}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+function AddVendorModal({ c, open, onClose, onDone }) {
+  const toast = useToast();
+  const [v, setV] = useState({ service: "", operator: "MTN", phone: "", budget: "", holder_name: "" });
+  const [err, setErr] = useState(null);
+  const lookup = async () => {
+    try {
+      const r = await api("/momo/lookup", { method: "POST", body: { operator: v.operator, phone: v.phone } });
+      setV({ ...v, holder_name: r.holder_name });
+    } catch (e) {
+      setErr(e);
+    }
+  };
+  const save = async () => {
+    try {
+      await api(`/collectes/${c.id}/vendors`, { method: "POST", body: { ...v, budget: Number(v.budget) } });
+      toast("Prestataire proposé : en attente des validateurs");
+      onDone();
+      onClose();
+    } catch (e) {
+      setErr(e);
+    }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="Ajouter un bénéficiaire" footer={<Button onClick={save} disabled={!v.holder_name}>Proposer aux validateurs</Button>}>
+      <div className="stack">
+        <p className="note">La liste des destinataires est verrouillée : ce nouveau prestataire devra être approuvé par {c.required_approvals} validateurs.</p>
+        <Field label="Poste"><input value={v.service} onChange={(e) => setV({ ...v, service: e.target.value })} /></Field>
+        <Field label="Montant réservé"><div className="money-input"><input inputMode="numeric" value={v.budget} onChange={(e) => setV({ ...v, budget: e.target.value.replace(/\D/g, "") })} /><span>F</span></div></Field>
+        <Field label="Opérateur"><OperatorPicker value={v.operator} onChange={(operator) => setV({ ...v, operator, holder_name: "" })} /></Field>
+        <Field label="Numéro"><div className="vendor-edit-phone"><input value={phoneFr(v.phone)} onChange={(e) => setV({ ...v, phone: e.target.value, holder_name: "" })} /><Button variant="soft" type="button" onClick={lookup}>Vérifier</Button></div></Field>
+        {v.holder_name && <div className="holder ok">Titulaire : <b>{v.holder_name}</b></div>}
+        <ErrorBox error={err} />
+      </div>
+    </Modal>
+  );
+}
+
+function SignalModal({ c, open, onClose }) {
+  const toast = useToast();
+  const [reason, setReason] = useState("");
+  const send = async () => {
+    try {
+      await api(`/collectes/${c.id}/signal`, { method: "POST", body: { reason } });
+      toast("Signalement transmis à l'administration");
+      setReason("");
+      onClose();
+    } catch (e) {
+      toast(e.message, "err");
+    }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="Signaler un problème" footer={<Button onClick={send} disabled={!reason.trim()}>Envoyer</Button>}>
+      <Field label="Que se passe-t-il ?"><textarea rows={4} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+    </Modal>
+  );
+}
+
+function VendorList({ c, organizer, onApprove }) {
+  return (
+    <div className="vendors">
+      {c.vendors.map((v) => {
+        const st = VENDOR_STATE[v.state];
+        return (
+          <div key={v.id} className={`vendor state-${v.state}`}>
+            <div className="vendor-top">
+              <span className="vendor-name">{v.service}</span>
+              <Tag tone={st.tone}>{st.label}</Tag>
+            </div>
+            <div className="vendor-meta">
+              <span>{v.holder_name} · {opLabel(v.operator)}</span>
+              <b>{fmt(v.budget)}</b>
+            </div>
+            <Meter value={v.funded} max={v.budget} tone={v.state === "paid" ? "mint" : v.state === "ready" ? "sun" : "coral"} />
+            <div className="vendor-foot">
+              <small>{v.state === "paid" ? "Versé" : `${v.percent}% financé`}</small>
+              {organizer && v.state === "ready" && <Link className="link-btn" to={`/collectes/${c.id}/payer-prestataire?vendor=${v.id}`}>Payer →</Link>}
+              {v.state === "validating" && <Link className="link-btn" to={`/paiements/${v.pending_payout_id}`}>Voir la demande →</Link>}
+              {v.state === "unapproved" && (
+                <span className="muted">
+                  {v.approvals_count}/{c.required_approvals}
+                  {onApprove && !v.i_approved && <button className="link-btn" onClick={() => onApprove(v.id)}> Approuver</button>}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      {c.vendors.length === 0 && <p className="muted">Pas de prestataire (mode simple).</p>}
+    </div>
+  );
+}
+
+export default function CollecteView() {
+  const { id } = useParams();
+  const nav = useNavigate();
+  const toast = useToast();
+  const { data: c, error, reload } = useApi(`/collectes/${id}`, { poll: 5000 });
+  const [modal, setModal] = useState(null);
+  const boardRef = useRef(null);
+  if (error) return <div className="page"><ErrorBox error={error} /></div>;
+  if (!c) return <Loader />;
+
+  const role = c.me.role;
+  const isOrg = role === "organizer";
+  const closed = c.status === "closed";
+  const progress = pct(c.stats.collected, c.goal);
+  const pending = c.payouts.filter((p) => p.status === "pending");
+  const approveVendor = async (vid) => {
+    try {
+      await api(`/vendors/${vid}/approve`, { method: "POST" });
+      toast("Bénéficiaire approuvé");
+      reload();
+    } catch (e) {
+      toast(e.message, "err");
+    }
+  };
+
+  return (
+    <div className="page">
+      <header className={`hero ${isOrg ? "hero-org" : "hero-part"}`}>
+        <div className="hero-top">
+          <Link to="/app" className="back light">← Mes collectes</Link>
+          <div className="hero-actions">
+            <Link to={`/collectes/${c.id}/partager`} className="chip glass">Partager</Link>
+            <button className="chip glass" onClick={() => setModal("signal")}>Signaler</button>
+          </div>
+        </div>
+        <div className="kicker light">
+          {isOrg ? "Organisateur · tu organises" : role === "validator" ? "Validateur · tu participes et valides" : "Participant · tu participes"}
+        </div>
+        <h1>{c.title}</h1>
+        <div className="hero-sub">{c.event_type} · {c.mode === "simple" ? "Mode simple" : "Événement"} · {closed ? "Clôturée" : daysLeftLabel(c.stats.days_left)}</div>
+
+        {isOrg ? (
+          <div className="hero-kpis">
+            <Stat label="Collecté" value={short(c.stats.collected)} />
+            <Stat label="Payé" value={short(c.stats.paid_out)} />
+            <Stat label="Dispo" value={short(c.stats.available)} />
+            <Ring value={progress} size={86} stroke={9} color="var(--sun)" track="rgba(255,255,255,.18)">
+              <span className="ring-light">{progress}%</span>
+            </Ring>
+          </div>
+        ) : (
+          <div className="hero-part-body">
+            <Ring value={progress} size={104} stroke={10} color="var(--sun)" track="rgba(255,255,255,.18)">
+              <span className="ring-light">{progress}%</span>
+            </Ring>
+            <div>
+              <div className="muted-light">Réuni sur l'objectif</div>
+              <div className="money-xl">{fmt(c.stats.collected)}</div>
+              <div className="muted-light">/ {fmt(c.goal)}</div>
+              <div className="muted-light">{c.stats.expected} participants · {c.stats.payers} ont payé</div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {closed && (
+        <Link to={`/collectes/${c.id}/cloture`} className="banner">
+          🎉 Collecte clôturée — voir le bilan, les remerciements et le rapport PDF →
+        </Link>
+      )}
+
+      <div className="two-col">
+        <div className="col-main">
+          {!isOrg && (
+            <Card className="mypart">
+              <div className="mypart-row">
+                <span>Ma part</span>
+                {c.me.paid_total ? <Tag tone="mint">Payée · {fmt(c.me.paid_total)}</Tag> : <Tag tone="coral">À payer{c.share_amount ? ` · ${fmt(c.share_amount)}` : ""}</Tag>}
+              </div>
+              <div className="mypart-row">
+                <span>Organisateur</span>
+                <b>{c.organizer.full_name}</b>
+              </div>
+              <div className="btn-row">
+                {!closed && <LinkButton to={`/collectes/${c.id}/payer`}>{c.me.paid_total ? "Donner encore" : "Payer ma part"}</LinkButton>}
+                <Button variant="ghost" onClick={() => boardRef.current?.scrollIntoView({ behavior: "smooth" })}>Voir les paiements</Button>
+              </div>
+            </Card>
+          )}
+
+          {(role === "validator" && (c.me.pending_decisions.length > 0 || c.vendors.some((v) => v.state === "unapproved" && !v.i_approved))) && (
+            <Card className="to-approve">
+              <h3>À approuver</h3>
+              {pending.filter((p) => c.me.pending_decisions.includes(p.id)).map((p) => (
+                <Link key={p.id} to={`/paiements/${p.id}`} className="approve-item">
+                  <span><b>{p.vendor.service}</b><small>{fmt(p.amount)} → {p.vendor.holder_name}</small></span>
+                  <span className="btn btn-primary sm">Examiner</span>
+                </Link>
+              ))}
+              {c.vendors.filter((v) => v.state === "unapproved" && !v.i_approved).map((v) => (
+                <div key={v.id} className="approve-item">
+                  <span><b>Nouveau bénéficiaire : {v.service}</b><small>{v.holder_name} · {opLabel(v.operator)} {phoneFr(v.phone)} · {fmt(v.budget)}</small></span>
+                  <Button variant="primary" className="sm" onClick={() => approveVendor(v.id)}>Approuver</Button>
+                </div>
+              ))}
+            </Card>
+          )}
+
+          <Card>
+            <div className="card-head">
+              <h3>Budget par prestataire</h3>
+              {isOrg && !closed && <button className="link-btn" onClick={() => setModal("vendor")}>+ Bénéficiaire</button>}
+            </div>
+            <VendorList c={c} organizer={isOrg && !closed} onApprove={role === "validator" ? approveVendor : null} />
+            {isOrg && !closed && (
+              <div className="btn-row">
+                <LinkButton variant="plum" to={`/collectes/${c.id}/payer-prestataire`}>Payer un prestataire</LinkButton>
+                <Button variant="ghost" onClick={() => setModal("remind")}>Relancer</Button>
+              </div>
+            )}
+            {isOrg && !closed && (
+              <button className="link-btn danger mt" onClick={() => nav(`/collectes/${c.id}/cloture`)}>Clôturer la collecte…</button>
+            )}
+          </Card>
+
+          <Transparency c={c} refEl={boardRef} />
+        </div>
+
+        <aside className="col-side">
+          <AiPanel c={c} />
+          <Card className="people">
+            <h3>Membres ({c.members.length})</h3>
+            <ul>
+              {c.members.slice(0, 12).map((m) => (
+                <li key={m.id}>
+                  <Avatar name={m.full_name} size={28} />
+                  <span className="grow">{m.full_name}</span>
+                  <RoleTag role={m.role} />
+                </li>
+              ))}
+            </ul>
+            <p className="note">Retrait = {c.required_approvals} validations sur {c.members.filter((m) => m.role === "validator").length}.</p>
+          </Card>
+        </aside>
+      </div>
+
+      <RemindModal c={c} open={modal === "remind"} onClose={() => setModal(null)} />
+      <AddVendorModal c={c} open={modal === "vendor"} onClose={() => setModal(null)} onDone={reload} />
+      <SignalModal c={c} open={modal === "signal"} onClose={() => setModal(null)} />
+    </div>
+  );
+}

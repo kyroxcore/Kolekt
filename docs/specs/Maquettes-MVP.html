@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquettes MVP — Collecte de groupe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#13344d;--green:#1f7a4d;--green-d:#155c39;--gold:#b8860b;
+    --ink:#1b2430;--muted:#64748b;--line:#e3e8ee;--bg:#f4f7f6;--chip:#eef4f1;
+    --shadow:0 10px 30px rgba(19,52,77,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+  .wrap{max-width:1160px;margin:0 auto;padding:26px 18px 60px}
+  header.hero{background:linear-gradient(135deg,var(--navy),#0c2334);color:#fff;border-radius:20px;padding:28px 26px;box-shadow:var(--shadow)}
+  .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#9fd7bd;font-weight:600}
+  header.hero h1{margin:.3em 0 .2em;font-size:26px;font-weight:800;letter-spacing:-.01em}
+  header.hero p{margin:0;color:#cdd9e4;max-width:720px}
+  .tag{display:inline-block;margin-top:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#eaf4ef;font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px}
+  h2.grp{font-size:18px;font-weight:800;color:var(--navy);margin:38px 0 2px}
+  h2.grp .n{color:var(--green);font-weight:800}
+  .gsub{color:var(--muted);margin:0 0 16px;font-size:14px}
+  .grid{display:flex;flex-wrap:wrap;gap:22px}
+  .cell{width:232px}
+  .phone{width:232px;background:#0c1622;border-radius:30px;padding:8px;box-shadow:var(--shadow)}
+  .screen{background:var(--bg);border-radius:23px;overflow:hidden;height:470px;display:flex;flex-direction:column}
+  .notch{height:18px;display:flex;align-items:center;justify-content:center}
+  .notch::before{content:"";width:58px;height:5px;border-radius:999px;background:#2a3645}
+  .scr{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .top{background:var(--navy);color:#fff;padding:12px 14px}
+  .top.green{background:var(--green)}
+  .top .k{font-size:10px;color:#b9c9d6;font-weight:700;letter-spacing:.06em}
+  .top.green .k{color:#d6f0e2}
+  .top h3{margin:2px 0 0;font-size:15px;font-weight:700}
+  .pad{padding:12px 14px;overflow-y:auto;flex:1}
+  .cap{margin-top:9px;font-size:12.5px;color:var(--ink);font-weight:600}
+  .num{display:inline-block;background:var(--navy);color:#fff;font-size:11px;font-weight:800;border-radius:7px;padding:2px 7px;margin-right:6px}
+  .field{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:7px 0;font-size:12.5px;color:var(--muted)}
+  .field b{display:block;color:var(--ink);font-weight:600}
+  .lblf{font-size:11px;color:var(--muted);font-weight:700;margin:8px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+  .btn{display:block;text-align:center;background:var(--green);color:#fff;font-weight:700;padding:11px;border-radius:11px;font-size:13.5px;margin-top:11px;border:0;width:100%}
+  .btn.navy{background:var(--navy)}.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+  .btn.gold{background:var(--gold)}
+  .muted{color:var(--muted);font-size:12px}
+  .money{font-size:21px;font-weight:800;color:var(--navy)}
+  .prog{height:11px;border-radius:999px;background:#e5ebf0;overflow:hidden;margin:7px 0 5px}
+  .prog>i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#39a96c)}
+  .li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+  .li:last-child{border-bottom:0}
+  .dot{width:8px;height:8px;border-radius:999px;display:inline-block;margin-right:6px}
+  .ok{background:var(--green)}.wait{background:var(--gold)}.no{background:#cbd5e1}
+  .pcard{background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 11px;margin-bottom:8px}
+  .pc-top{display:flex;justify-content:space-between;align-items:center}
+  .nm{font-weight:700;font-size:12.5px}
+  .badge{font-size:10px;font-weight:700;padding:3px 7px;border-radius:999px}
+  .b-ok{background:#e7f6ec;color:var(--green-d)}.b-wait{background:#fdf3dd;color:#8a6400}.b-no{background:#eef1f4;color:#64748b}
+  .b-org{background:#eaf2fb;color:#1c4e86}.b-part{background:#f1edff;color:#5b3fb0}
+  .pbar{height:6px;border-radius:999px;background:#eef1f4;margin-top:7px;overflow:hidden}.pbar>i{display:block;height:100%;background:var(--green)}
+  .kpi{display:flex;gap:7px;margin-bottom:9px}.kpi>div{flex:1;background:#fff;border:1px solid var(--line);border-radius:9px;padding:7px 8px}
+  .kpi .v{font-size:14px;font-weight:800;color:var(--navy)}.kpi .l{font-size:9.5px;color:var(--muted)}
+  .center{text-align:center}
+  .logo{width:52px;height:52px;border-radius:15px;background:linear-gradient(135deg,var(--green),var(--navy));margin:22px auto 10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px}
+  .qr{width:120px;height:120px;margin:10px auto;border-radius:12px;background:
+      repeating-linear-gradient(90deg,#13344d 0 8px,#fff 8px 16px),
+      repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 8px,transparent 8px 16px);
+      border:6px solid #fff;box-shadow:0 0 0 1px var(--line)}
+  .op{display:flex;gap:6px;margin-top:6px}
+  .op div{flex:1;text-align:center;border:1.5px solid var(--line);border-radius:9px;padding:8px 4px;font-size:11px;font-weight:700;color:var(--muted)}
+  .op div.sel{border-color:var(--green);background:#eaf7ef;color:var(--green-d)}
+  .valbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;text-align:center}
+  .valbox .amt{font-size:22px;font-weight:800;color:var(--navy);margin:3px 0}
+  .pill{display:inline-block;background:var(--chip);color:var(--green-d);font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+  .check{width:58px;height:58px;border-radius:999px;background:#e7f6ec;color:var(--green-d);display:flex;align-items:center;justify-content:center;font-size:30px;margin:18px auto 8px}
+  .ai{background:#fff6e6;border:1px solid #f0dfb4;border-radius:11px;padding:10px 11px;font-size:12px;color:#6b5412;margin-top:9px}
+  .ai b{color:#5a4610}
+  .row2{display:flex;gap:7px}.row2 .btn{margin-top:0}
+  .seg{display:flex;background:#eef1f4;border-radius:9px;padding:3px;margin:6px 0}
+  .seg div{flex:1;text-align:center;font-size:11.5px;font-weight:700;padding:6px;border-radius:7px;color:var(--muted)}
+  .seg div.sel{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .hdr{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--navy);color:#fff}
+  .ava{width:34px;height:34px;border-radius:999px;background:linear-gradient(135deg,var(--green),var(--gold));display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:14px;flex:0 0 auto}
+  .hdr .hi{flex:1}.hdr .hi .s{font-size:10px;color:#b9c9d6}.hdr .hi .n{font-weight:700;font-size:14px}
+  .gear{font-size:17px;opacity:.9}
+  .search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12.5px;color:var(--muted);margin-bottom:10px}
+  .ccard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:9px}
+  .ccard .r{display:flex;justify-content:space-between;align-items:center}
+  .ccard .t{font-weight:700;font-size:13px}
+  .foot{margin-top:40px;color:var(--muted);font-size:12.5px;text-align:center}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin:6px 0 2px}
+  .legend span{display:flex;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">Hackathon ABIFA 2026 · Équipe Nexora</div>
+    <h1>Maquettes MVP — tous les écrans</h1>
+    <p>Parcours complet autour d'un tableau de bord central. Un compte unique : on peut être organisateur d'une collecte et participant d'une autre. Les actions changent selon la collecte sélectionnée. Données d'exemple : « Mariage de Chantal ».</p>
+    <span class="tag">22 écrans · dashboard, création, contribution, paiements, clôture, admin</span>
+  </header>
+  <div class="legend">
+    <span><i class="dot ok"></i>&nbsp;Payé / validé</span>
+    <span><i class="dot wait"></i>&nbsp;En attente</span>
+    <span><i class="dot no"></i>&nbsp;Pas encore</span>
+    <span><span class="badge b-org">Organisateur</span>&nbsp;/&nbsp;<span class="badge b-part">Participant</span>&nbsp;= ton rôle sur cette collecte</span>
+  </div>
+
+  <!-- A. AUTH -->
+  <h2 class="grp"><span class="n">A.</span> Authentification</h2>
+  <p class="gsub">Un seul type de compte. On devient organisateur en créant une collecte.</p>
+  <div class="grid">
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="pad center">
+        <div class="logo">K</div>
+        <div style="font-weight:800;font-size:17px;color:var(--navy)">Kolekt</div>
+        <div class="muted" style="margin-bottom:18px">La caisse de groupe, transparente</div>
+        <button class="btn">Créer un compte</button>
+        <button class="btn ghost">Se connecter</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">01</span>Bienvenue</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">CONNEXION</div><h3>Content de te revoir</h3></div>
+      <div class="pad">
+        <div class="lblf">Téléphone ou e-mail</div><div class="field"><b>+229 66 00 00 00</b></div>
+        <div class="lblf">Mot de passe</div><div class="field"><b>••••••••</b></div>
+        <div class="muted" style="text-align:right;margin-top:4px">Mot de passe oublié ?</div>
+        <button class="btn">Se connecter</button>
+        <div class="center muted" style="margin-top:12px">Pas de compte ? <b style="color:var(--green-d)">Créer un compte</b></div>
+      </div>
+    </div></div></div><div class="cap"><span class="num">02</span>Connexion</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">INSCRIPTION</div><h3>Créer mon compte</h3></div>
+      <div class="pad">
+        <div class="lblf">Nom complet</div><div class="field"><b>Chantal A.</b></div>
+        <div class="lblf">Téléphone</div><div class="field"><b>+229 66 00 00 00</b></div>
+        <div class="lblf">Mot de passe</div><div class="field"><b>••••••••</b></div>
+        <div class="lblf">Confirmer</div><div class="field"><b>••••••••</b></div>
+        <button class="btn">Créer mon compte</button>
+        <div class="center muted" style="margin-top:10px">Compte unique. Tu deviens <b style="color:var(--green-d)">organisateur</b> en créant une collecte.</div>
+      </div>
+    </div></div></div><div class="cap"><span class="num">03</span>Inscription (compte unique)</div></div>
+  </div>
+
+  <!-- B. DASHBOARD -->
+  <h2 class="grp"><span class="n">B.</span> Tableau de bord utilisateur (le hub)</h2>
+  <p class="gsub">Le centre de l'appli : ses collectes (organisées et rejointes), recherche, archives, profil et paramètres.</p>
+  <div class="grid">
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="hdr"><div class="ava">C</div><div class="hi"><div class="s">Bonjour</div><div class="n">Chantal A.</div></div><div class="gear">⚙︎</div></div>
+      <div class="pad">
+        <div class="search">🔎 Rechercher une collecte…</div>
+        <div class="seg"><div class="sel">En cours</div><div>Archivées</div></div>
+        <div class="ccard"><div class="r"><span class="t">Mariage de Chantal</span><span class="badge b-org">Organisateur</span></div><div class="pbar"><i style="width:70%"></i></div><div class="muted" style="margin-top:5px">350 000 / 500 000 F</div></div>
+        <div class="ccard"><div class="r"><span class="t">Anniversaire de Papa</span><span class="badge b-part">Participant</span></div><div class="pbar"><i style="width:40%"></i></div><div class="muted" style="margin-top:5px">Ta part : payée ✓</div></div>
+        <div class="ccard"><div class="r"><span class="t">Cotisation du quartier</span><span class="badge b-part">Participant</span></div><div class="pbar"><i style="width:20%"></i></div><div class="muted" style="margin-top:5px">Ta part : à payer</div></div>
+        <button class="btn">+ Nouvelle collecte</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">04</span>Dashboard — mes collectes</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">RECHERCHE</div><h3>Trouver une collecte</h3></div>
+      <div class="pad">
+        <div class="search" style="color:var(--ink)">🔎 <b>maria</b></div>
+        <div class="muted" style="margin-bottom:6px">Résultats</div>
+        <div class="ccard"><div class="r"><span class="t">Mariage de Chantal</span><span class="badge b-org">Organisateur</span></div><div class="muted" style="margin-top:4px">En cours · 350 000 F</div></div>
+        <div class="ccard"><div class="r"><span class="t">Mariage cousine Ava</span><span class="badge b-part">Participant</span></div><div class="muted" style="margin-top:4px">Clôturée · juin 2026</div></div>
+        <div class="hint muted" style="margin-top:6px">Filtre aussi par rôle, statut ou date.</div>
+      </div>
+    </div></div></div><div class="cap"><span class="num">05</span>Recherche multi-collectes</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">ARCHIVES</div><h3>Collectes abouties</h3></div>
+      <div class="pad">
+        <div class="seg"><div>En cours</div><div class="sel">Archivées</div></div>
+        <div class="ccard"><div class="r"><span class="t">Match — terrain synthétique</span><span class="badge b-ok">Clôturée</span></div><div class="muted" style="margin-top:4px">10 000 F · 20 nov. · Participant</div></div>
+        <div class="ccard"><div class="r"><span class="t">Funérailles famille Dossou</span><span class="badge b-ok">Clôturée</span></div><div class="muted" style="margin-top:4px">780 000 F · oct. · Organisateur</div></div>
+        <div class="ccard"><div class="r"><span class="t">Baptême bébé Ava</span><span class="badge b-ok">Clôturée</span></div><div class="muted" style="margin-top:4px">120 000 F · sept. · Participant</div></div>
+        <div class="hint muted" style="margin-top:4px">Chaque archive garde son rapport PDF.</div>
+      </div>
+    </div></div></div><div class="cap"><span class="num">06</span>Archives (collectes abouties)</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">PROFIL</div><h3>Mes informations</h3></div>
+      <div class="pad center">
+        <div class="ava" style="width:60px;height:60px;font-size:24px;margin:6px auto 8px">C</div>
+        <div style="font-weight:800;color:var(--navy);font-size:16px">Chantal A.</div>
+        <div class="muted">+229 66 00 00 00</div>
+        <div class="kpi" style="margin-top:12px"><div><div class="v">3</div><div class="l">Organisées</div></div><div><div class="v">7</div><div class="l">Rejointes</div></div></div>
+        <div class="field" style="text-align:left"><span class="muted">E-mail</span><b>chantal@email.bj</b></div>
+        <div class="field" style="text-align:left"><span class="muted">Mon numéro Mobile Money</span><b>MTN · 66 00 00 00</b></div>
+        <button class="btn ghost">Modifier le profil</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">07</span>Profil utilisateur</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">PARAMÈTRES</div><h3>Réglages</h3></div>
+      <div class="pad">
+        <div class="li"><span>Langue</span><b>Français ▾</b></div>
+        <div class="li"><span>Notifications</span><b>Activées</b></div>
+        <div class="li"><span>Code de sécurité (PIN)</span><b>Modifier</b></div>
+        <div class="li"><span>Confidentialité des données</span><b>›</b></div>
+        <div class="li"><span>Moyen de paiement par défaut</span><b>MTN</b></div>
+        <div class="li"><span>Aide & support</span><b>›</b></div>
+        <button class="btn ghost" style="color:#b4231f;border-color:#f0c9c6">Se déconnecter</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">08</span>Paramètres</div></div>
+
+  </div>
+
+  <!-- C. CREATION -->
+  <h2 class="grp"><span class="n">C.</span> Créer une collecte (depuis le dashboard)</h2>
+  <p class="gsub">« + Nouvelle collecte » → l'utilisateur devient organisateur de cette collecte.</p>
+  <div class="grid">
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">NOUVELLE COLLECTE · 1/3</div><h3>Informations</h3></div>
+      <div class="pad">
+        <div class="lblf">Titre</div><div class="field"><b>Mariage de Chantal</b></div>
+        <div class="lblf">Type d'événement</div><div class="field"><b>Mariage</b></div>
+        <div class="lblf">Objectif</div><div class="field"><b>500 000 F</b></div>
+        <div class="lblf">Date limite</div><div class="field"><b>03 déc. 2026</b></div>
+        <div class="lblf">Mode</div><div class="seg"><div>Simple</div><div class="sel">Événement</div></div>
+        <button class="btn">Suivant : prestataires</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">09</span>Création — infos</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">NOUVELLE COLLECTE · 2/3</div><h3>Budget par prestataire</h3></div>
+      <div class="pad">
+        <div class="pcard"><div class="pc-top"><span class="nm">Salle de fête</span><b style="font-size:12.5px">200 000 F</b></div><div class="muted" style="margin-top:3px">Moov · 97 00 00 00</div></div>
+        <div class="pcard"><div class="pc-top"><span class="nm">Traiteur</span><b style="font-size:12.5px">150 000 F</b></div><div class="muted" style="margin-top:3px">MTN · 66 00 00 00</div></div>
+        <div class="pcard"><div class="pc-top"><span class="nm">Décoration</span><b style="font-size:12.5px">80 000 F</b></div><div class="muted" style="margin-top:3px">MTN · 69 00 00 00</div></div>
+        <div class="btn ghost" style="margin-top:0">+ Ajouter un prestataire</div>
+        <div class="ai"><b>IA :</b> mariage 150 pers. → salle 40%, traiteur 30%, déco 16%, divers 14%.</div>
+        <button class="btn">Suivant : membres</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">10</span>Création — budget + IA</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">NOUVELLE COLLECTE · 3/3</div><h3>Membres & validateurs</h3></div>
+      <div class="pad">
+        <div class="muted" style="margin-bottom:6px">Tu es l'organisateur. Ajoute les membres et choisis tes validateurs.</div>
+        <div class="field"><b>+ Ajouter depuis mes contacts</b></div>
+        <div class="li"><span><i class="dot ok"></i>Tante Brigitte</span><span class="badge b-ok">Validateur</span></div>
+        <div class="li"><span><i class="dot ok"></i>Tonton Félix</span><span class="badge b-ok">Validateur</span></div>
+        <div class="li"><span><i class="dot no"></i>Koffi A.</span><span class="badge b-no">Membre</span></div>
+        <div class="ai" style="background:#eaf2fb;border-color:#d4e4f7;color:#1c4e86">Les validateurs approuvent les retraits (2 sur 3). Les membres paient leur part.</div>
+        <button class="btn">Créer la collecte</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">11</span>Ajouter les membres</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top green"><div class="k">COLLECTE CRÉÉE</div><h3>Partager</h3></div>
+      <div class="pad center">
+        <div class="qr"></div>
+        <div class="muted">Scanne ou partage le lien</div>
+        <div class="field" style="margin-top:8px"><b>kolekt.bj/c/mariage-chantal</b></div>
+        <button class="btn">Partager sur WhatsApp</button>
+        <button class="btn ghost">Aller au tableau de bord</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">12</span>Lien & QR de partage</div></div>
+
+  </div>
+
+  <!-- D. SELECTION PARTICIPANT -->
+  <h2 class="grp"><span class="n">D.</span> Collecte où je suis participant</h2>
+  <p class="gsub">Depuis le dashboard, sélectionner une collecte « Participant » ouvre des actions de participant : voir et payer sa part.</p>
+  <div class="grid">
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top green"><div class="k">PARTICIPANT · tu participes</div><h3>Cotisation du quartier</h3></div>
+      <div class="pad">
+        <div class="muted">Réuni sur l'objectif</div>
+        <div class="money">60 000 <span style="font-size:12px;color:var(--muted);font-weight:600">/ 300 000 F</span></div>
+        <div class="prog"><i style="width:20%"></i></div>
+        <div class="muted">12 participants · clôture dans 10 jours</div>
+        <div class="li" style="margin-top:8px"><span>Ma part</span><span class="badge b-no">À payer</span></div>
+        <div class="li"><span>Organisateur</span><b>Koffi M.</b></div>
+        <button class="btn">Payer ma part</button>
+        <button class="btn ghost">Voir les paiements</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">13</span>Sélection : vue participant</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">PAYER MA PART</div><h3>Mobile Money</h3></div>
+      <div class="pad">
+        <div class="lblf">Montant</div><div class="field"><b>5 000 F</b> <span class="muted">(suggéré · modifiable)</span></div>
+        <div class="lblf">Opérateur</div><div class="op"><div class="sel">MTN</div><div>Moov</div><div>Celtiis</div></div>
+        <div class="lblf">Mon numéro</div><div class="field"><b>+229 66 00 00 00</b></div>
+        <div class="lblf">Afficher mon nom ?</div><div class="seg"><div class="sel">Oui</div><div>Anonyme</div></div>
+        <button class="btn">Confirmer le paiement</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">14</span>Payer ma part</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top green"><div class="k">PAIEMENT</div><h3>Reçu</h3></div>
+      <div class="pad center">
+        <div class="check">✓</div>
+        <div style="font-weight:800;color:var(--navy);font-size:16px">Merci !</div>
+        <div class="muted" style="margin-bottom:8px">Ta part a bien été reçue</div>
+        <div class="valbox"><span class="pill">Reçu #PAY-3188</span><div class="amt">5 000 F</div><div class="muted">Cotisation du quartier · 27/11</div></div>
+        <button class="btn ghost" style="margin-top:12px">Retour au tableau de bord</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">15</span>Confirmation + reçu</div></div>
+
+  </div>
+
+  <!-- E. SELECTION ORGANISATEUR + PAIEMENT PRESTATAIRE -->
+  <h2 class="grp"><span class="n">E.</span> Collecte où je suis organisateur</h2>
+  <p class="gsub">La même sélection, mais sur une collecte « Organisateur », ouvre d'autres actions : piloter le budget et payer les prestataires.</p>
+  <div class="grid">
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">ORGANISATEUR · tu organises</div><h3>Mariage de Chantal</h3></div>
+      <div class="pad">
+        <div class="kpi"><div><div class="v">350k</div><div class="l">Collecté</div></div><div><div class="v">200k</div><div class="l">Payé</div></div><div><div class="v">150k</div><div class="l">Dispo</div></div></div>
+        <div class="pcard"><div class="pc-top"><span class="nm">Salle</span><span class="badge b-ok">Payé</span></div><div class="pbar"><i style="width:100%"></i></div></div>
+        <div class="pcard"><div class="pc-top"><span class="nm">Traiteur</span><span class="badge b-wait">Prêt à payer</span></div><div class="pbar"><i style="width:100%"></i></div></div>
+        <div class="pcard"><div class="pc-top"><span class="nm">Décoration</span><span class="badge b-no">En attente</span></div><div class="pbar"><i style="width:45%"></i></div></div>
+        <div class="row2"><button class="btn navy">Payer un prestataire</button><button class="btn ghost">Relancer</button></div>
+      </div>
+    </div></div></div><div class="cap"><span class="num">16</span>Sélection : vue organisateur</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">PAYER UN PRESTATAIRE</div><h3>Mode de paiement</h3></div>
+      <div class="pad">
+        <div class="pcard"><div class="pc-top"><span class="nm">Traiteur</span><b style="font-size:12.5px">150 000 F</b></div><div class="muted" style="margin-top:3px">Titulaire : AGBO Jean</div></div>
+        <div class="lblf">Opérateur du prestataire</div>
+        <div class="op"><div class="sel">MTN</div><div>Moov</div><div>Celtiis</div></div>
+        <div class="lblf">Mode</div>
+        <div class="field" style="border-color:var(--green);background:#eaf7ef"><b style="color:var(--green-d)">● Transfert direct (recommandé)</b><span class="muted">L'appli envoie l'argent au prestataire via l'agrégateur.</span></div>
+        <div class="field"><b>○ Marquer comme payé (hors appli)</b><span class="muted">Si payé autrement ; join un justificatif.</span></div>
+        <button class="btn">Demander la validation</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">17</span>Mode de paiement prestataire</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">DEMANDE DE VALIDATION</div><h3>À approuver</h3></div>
+      <div class="pad">
+        <div class="valbox"><span class="pill">Traiteur</span><div class="amt">150 000 F</div><div class="muted">vers MTN 66 00 00 00 · AGBO Jean</div></div>
+        <div class="lblf">Validations (2 requises)</div>
+        <div class="li"><span><i class="dot ok"></i>Tante Brigitte</span><span class="badge b-ok">Approuvé</span></div>
+        <div class="li"><span><i class="dot wait"></i>Tonton Félix</span><span class="badge b-wait">En attente</span></div>
+        <div class="row2" style="margin-top:11px"><button class="btn ghost">Refuser</button><button class="btn">Approuver</button></div>
+      </div>
+    </div></div></div><div class="cap"><span class="num">18</span>Validation à plusieurs</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top green"><div class="k">TRANSFERT EFFECTUÉ</div><h3>Prestataire payé</h3></div>
+      <div class="pad center">
+        <div class="check">✓</div>
+        <div style="font-weight:800;color:var(--navy);font-size:15px">Traiteur payé</div>
+        <div class="valbox" style="margin-top:8px"><div class="amt">150 000 F</div><div class="muted">MTN 66 00 00 00 · Réf #COL-2042</div></div>
+        <div class="muted" style="margin-top:8px">Le prestataire a reçu un SMS.</div>
+        <button class="btn gold">⟳ En attente : confirmation du prestataire</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">19</span>Transfert + confirmation</div></div>
+
+  </div>
+
+  <!-- F. CLOTURE -->
+  <h2 class="grp"><span class="n">F.</span> Clôture</h2>
+  <p class="gsub">Tout est payé : bilan, résumé IA, remerciements et rapport ; la collecte part aux archives.</p>
+  <div class="grid">
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">CLÔTURE</div><h3>Bilan de la collecte</h3></div>
+      <div class="pad">
+        <div class="kpi"><div><div class="v">500k</div><div class="l">Collecté</div></div><div><div class="v">430k</div><div class="l">Payé</div></div><div><div class="v">70k</div><div class="l">Surplus</div></div></div>
+        <div class="li"><span><i class="dot ok"></i>Salle</span><b>200 000 F</b></div>
+        <div class="li"><span><i class="dot ok"></i>Traiteur</span><b>150 000 F</b></div>
+        <div class="li"><span><i class="dot ok"></i>Décoration</span><b>80 000 F</b></div>
+        <div class="ai"><b>Résumé IA :</b> objectif atteint, 40 participants. Surplus 70 000 F — que faire ?</div>
+        <button class="btn ghost">Gérer le surplus</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">20</span>Clôture — bilan + IA</div></div>
+
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top green"><div class="k">TERMINÉ</div><h3>Merci à tous</h3></div>
+      <div class="pad center">
+        <div class="check">🎉</div>
+        <div style="font-weight:800;color:var(--navy);font-size:15px">Collecte clôturée</div>
+        <div class="muted">Archivée · tout est payé et tracé</div>
+        <div class="ai" style="text-align:left;margin-top:10px"><b>Remerciement (IA) :</b> « Grâce à vous, le mariage de Chantal est financé. Merci aux 40 contributeurs. »</div>
+        <button class="btn">Envoyer les remerciements</button>
+        <button class="btn ghost">Télécharger le rapport PDF</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">21</span>Remerciements + rapport</div></div>
+
+  </div>
+
+  <!-- G. ADMIN -->
+  <h2 class="grp"><span class="n">G.</span> Administration</h2>
+  <p class="gsub">Supervision minimale pour le MVP : comptes, collectes et journal d'audit non modifiable.</p>
+  <div class="grid">
+    <div class="cell"><div class="phone"><div class="screen"><div class="notch"></div><div class="scr">
+      <div class="top"><div class="k">ADMINISTRATION</div><h3>Supervision</h3></div>
+      <div class="pad">
+        <div class="kpi"><div><div class="v">18</div><div class="l">Collectes</div></div><div><div class="v">312</div><div class="l">Users</div></div><div><div class="v">4,2M</div><div class="l">Volume F</div></div></div>
+        <div class="lblf">Journal d'audit</div>
+        <div class="li"><span><i class="dot ok"></i>Transfert Traiteur 150k</span><span class="muted">15:24</span></div>
+        <div class="li"><span><i class="dot ok"></i>Validation ×2</span><span class="muted">15:23</span></div>
+        <div class="li"><span><i class="dot wait"></i>Demande Traiteur</span><span class="muted">15:22</span></div>
+        <div class="li"><span><i class="dot ok"></i>Contribution 25k</span><span class="muted">14:55</span></div>
+        <button class="btn navy">Signalements (0)</button>
+      </div>
+    </div></div></div><div class="cap"><span class="num">22</span>Admin — audit</div></div>
+  </div>
+
+  <div class="foot">Maquettes de cadrage MVP — non contractuelles · nom « Kolekt » provisoire · Équipe Nexora · Hackathon ABIFA 2026</div>
+</div>
+</body>
+</html>
