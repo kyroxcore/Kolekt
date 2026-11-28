@@ -6,7 +6,8 @@ import { Avatar, Button, Card, ErrorBox, Field, Modal, OperatorPicker, PageHead,
 import { OPERATORS, opLabel, phoneFr } from "../utils";
 
 export function Profile() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, signOut } = useAuth();
+  const nav = useNavigate();
   const toast = useToast();
   const [edit, setEdit] = useState(false);
   const [form, setForm] = useState({});
@@ -53,6 +54,10 @@ export function Profile() {
         </dl>
         <Button variant="ghost" onClick={open}>Modifier le profil</Button>
       </Card>
+      <div className="profile-actions">
+        <Button variant="ghost" onClick={() => nav("/parametres")}>Réglages et sécurité</Button>
+        <Button variant="danger-ghost" onClick={async () => { await signOut(); nav("/", { replace: true }); }}>Se déconnecter</Button>
+      </div>
 
       <Modal open={edit} onClose={() => setEdit(false)} title="Modifier le profil"
         footer={<Button loading={saving} onClick={save}>Enregistrer</Button>}>

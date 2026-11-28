@@ -55,8 +55,14 @@ function Notifications({ open, onClose, data, reload }) {
 }
 
 export default function Layout() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const logout = async () => {
+    if (!window.confirm("Se déconnecter de Kolekt ?")) return;
+    await signOut();
+    navigate("/", { replace: true });
+  };
   const notif = useApi("/notifications", { poll: 15000 });
   const items = user?.is_staff ? [...NAV, { to: "/admin", label: "Supervision", icon: "shield" }] : NAV;
   const unread = notif.data?.unread || 0;
@@ -82,14 +88,22 @@ export default function Layout() {
           <Link to="/profil" className="side-user" title={`${user?.full_name}, ${phoneFr(user?.phone)}`}>
             <Avatar name={user?.full_name} size={36} />
           </Link>
+          <button className="bell" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter">
+            <Icon name="logout" size={19} />
+          </button>
         </div>
       </header>
       <div className="main">
         <div className="topbar">
           <Logo />
-          <button className="bell" onClick={() => setOpen(true)} aria-label="Notifications">
-            <Icon name="bell" size={19} />{unread > 0 && <span className="bell-n">{unread > 9 ? "9+" : unread}</span>}
-          </button>
+          <div className="topbar-tools">
+            <button className="bell" onClick={() => setOpen(true)} aria-label="Notifications">
+              <Icon name="bell" size={19} />{unread > 0 && <span className="bell-n">{unread > 9 ? "9+" : unread}</span>}
+            </button>
+            <button className="bell" onClick={logout} aria-label="Se déconnecter" title="Se déconnecter">
+              <Icon name="logout" size={19} />
+            </button>
+          </div>
         </div>
         <main className="content">
           <Outlet />
