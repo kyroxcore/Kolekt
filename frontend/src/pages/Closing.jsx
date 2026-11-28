@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, download } from "../api";
+import { CelebrationScene } from "../components/Illustrations";
 import { AiNote, Button, Card, ErrorBox, LinkButton, Loader, Modal, PageHead, Stat, Tag, useApi, useToast } from "../components/ui";
 import { dateFr, fmt, short } from "../utils";
 
@@ -112,7 +113,7 @@ export default function Closing() {
             </Card>
           )}
           <section className="thanks">
-            <div className="thanks-emoji">🎉</div>
+            <CelebrationScene className="thanks-illu" />
             <div className="kicker">Terminé</div>
             <h2>Merci à tous</h2>
             <p className="muted">Collecte clôturée · archivée le {dateFr(c.closed_at)} · tout est payé et tracé</p>

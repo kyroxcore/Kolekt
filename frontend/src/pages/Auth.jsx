@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { Logo } from "../components/Layout";
+import { WelcomeScene } from "../components/Illustrations";
 import { Button, ErrorBox, Field, LinkButton, Modal } from "../components/ui";
 
 function AuthFrame({ kicker, title, children, aside }) {
@@ -10,9 +11,10 @@ function AuthFrame({ kicker, title, children, aside }) {
     <div className="auth">
       <div className="auth-art">
         <Logo light />
+        <WelcomeScene className="auth-illu" />
         <div className="auth-art-copy">
-          <h2>Chacun paie par mobile money, tout le monde voit la caisse.</h2>
-          <p>Et personne ne peut détourner l'argent : les prestataires sont payés directement, après validation à plusieurs.</p>
+          <h2>La cotisation de la famille, sans prise de tête.</h2>
+          <p>Chacun paie sa part par mobile money, tout le monde voit la caisse, et l'argent va directement au traiteur, à la salle ou au DJ, après l'accord de deux proches.</p>
         </div>
         <div className="auth-chips">
           <span>MTN</span>
@@ -35,20 +37,15 @@ function AuthFrame({ kicker, title, children, aside }) {
 export function Welcome() {
   return (
     <div className="welcome">
-      <div className="welcome-glow" />
       <Logo light />
       <div className="welcome-body">
-        <div className="welcome-coins">
-          <span>F</span>
-          <span>✓</span>
-          <span>3</span>
-        </div>
+        <WelcomeScene className="welcome-illu" />
         <h1>
-          La caisse de groupe,
+          Cotisez ensemble,
           <br />
-          <em>transparente.</em>
+          <em>en toute confiance.</em>
         </h1>
-        <p>Mariages, funérailles, baptêmes ou petite cotisation du quartier : chacun paie sa part, tout le monde suit la caisse en direct.</p>
+        <p>Pour le mariage de la cousine, les funérailles de tonton ou la cotisation du quartier : chacun paie sa part depuis son téléphone, et tout le monde sait où va l'argent.</p>
         <div className="welcome-actions">
           <LinkButton to="/inscription" variant="sun">
             Créer un compte
@@ -58,7 +55,7 @@ export function Welcome() {
           </LinkButton>
         </div>
       </div>
-      <div className="welcome-foot">Mode test · aucun vrai argent ne circule</div>
+      <div className="welcome-foot">Version de démonstration · aucun vrai argent ne circule</div>
     </div>
   );
 }

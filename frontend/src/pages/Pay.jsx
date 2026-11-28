@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import { CelebrationScene, WaitingScene } from "../components/Illustrations";
 import { Button, Card, ErrorBox, Field, LinkButton, Loader, OperatorPicker, PageHead, Segmented, useApi } from "../components/ui";
 import { dateFr, fmt, opLabel } from "../utils";
 
@@ -47,8 +48,8 @@ export default function Pay() {
     return (
       <div className="page narrow">
         <Card className="waiting">
-          <div className="pulse-phone">📱</div>
-          <h2>Confirme sur ton téléphone</h2>
+          <WaitingScene className="wait-illu" />
+          <h2>Regarde ton téléphone</h2>
           <p className="muted">
             Une demande de {fmt(form.amount)} a été envoyée au {opLabel(form.operator)} {form.phone}. Valide-la avec ton code mobile money.
           </p>
@@ -109,12 +110,9 @@ export function Receipt() {
   return (
     <div className="page narrow">
       <Card className="receipt">
-        <div className="confetti" aria-hidden>
-          {Array.from({ length: 14 }).map((_, i) => <i key={i} style={{ "--i": i }} />)}
-        </div>
-        <div className="check-big">✓</div>
-        <h2>Merci !</h2>
-        <p className="muted">Ta part a bien été reçue</p>
+        <CelebrationScene className="receipt-illu" />
+        <h2>Merci {r.anonymous ? "" : r.contributor.split(" ")[0]} !</h2>
+        <p className="muted">Ta part est bien arrivée. Tout le groupe la voit déjà dans la caisse.</p>
         <div className="ticket">
           <span className="ticket-ref">Reçu #{r.reference}</span>
           <div className="money-lg">{fmt(r.amount)}</div>

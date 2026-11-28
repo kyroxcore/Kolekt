@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { dateFr, timeFr, phoneFr } from "../utils";
+import Icon from "./Icons";
 import { Avatar, Empty, Modal, useApi } from "./ui";
 
 const NAV = [
-  { to: "/app", label: "Mes collectes", icon: "◐", end: true },
-  { to: "/recherche", label: "Rechercher", icon: "⌕" },
-  { to: "/archives", label: "Archives", icon: "▤" },
-  { to: "/profil", label: "Profil", icon: "☺" },
-  { to: "/parametres", label: "Réglages", icon: "⚙" },
+  { to: "/app", label: "Mes collectes", icon: "home", end: true },
+  { to: "/recherche", label: "Rechercher", icon: "search" },
+  { to: "/archives", label: "Archives", icon: "archive" },
+  { to: "/profil", label: "Profil", icon: "user" },
+  { to: "/parametres", label: "Réglages", icon: "settings" },
 ];
 
 export function Logo({ light }) {
@@ -36,7 +37,7 @@ function Notifications({ open, onClose, data, reload }) {
     <Modal open={open} onClose={onClose} title="Notifications"
       footer={data?.unread ? <button className="btn btn-ghost" onClick={markRead}>Tout marquer comme lu</button> : null}>
       {!data?.items?.length ? (
-        <Empty icon="🔔" title="Rien de neuf">Les paiements reçus, relances et validations apparaîtront ici.</Empty>
+        <Empty title="Rien de neuf pour l'instant">Les paiements reçus, relances et validations apparaîtront ici.</Empty>
       ) : (
         <ul className="notif-list">
           {data.items.map((n) => (
@@ -55,9 +56,10 @@ function Notifications({ open, onClose, data, reload }) {
 
 export default function Layout() {
   const { user } = useAuth();
+  const loc = useLocation();
   const [open, setOpen] = useState(false);
   const notif = useApi("/notifications", { poll: 15000 });
-  const items = user?.is_staff ? [...NAV, { to: "/admin", label: "Supervision", icon: "◈" }] : NAV;
+  const items = user?.is_staff ? [...NAV, { to: "/admin", label: "Supervision", icon: "shield" }] : NAV;
   const unread = notif.data?.unread || 0;
   return (
     <div className="shell">
@@ -66,7 +68,7 @@ export default function Layout() {
         <nav>
           {items.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? "on" : "")}>
-              <span className="nav-ic">{n.icon}</span>
+              <Icon name={n.icon} className="nav-ic" />
               {n.label}
             </NavLink>
           ))}
@@ -88,26 +90,28 @@ export default function Layout() {
             <Logo />
           </div>
           <button className="bell" onClick={() => setOpen(true)} aria-label="Notifications">
-            🔔{unread > 0 && <span className="bell-n">{unread > 9 ? "9+" : unread}</span>}
+            <Icon name="bell" size={21} />{unread > 0 && <span className="bell-n">{unread > 9 ? "9+" : unread}</span>}
           </button>
         </div>
         <main className="content">
-          <Outlet />
+          <div key={loc.pathname} className="page-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
       <nav className="tabbar">
         {items.slice(0, 2).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}>
-            <span>{n.icon}</span>
+            <Icon name={n.icon} size={22} />
             {n.label.split(" ")[0]}
           </NavLink>
         ))}
         <NavLink to="/nouvelle" className="tab-plus" aria-label="Nouvelle collecte">
-          +
+          <Icon name="plus" size={26} />
         </NavLink>
         {items.slice(2, 4).map((n) => (
           <NavLink key={n.to} to={n.to}>
-            <span>{n.icon}</span>
+            <Icon name={n.icon} size={22} />
             {n.label}
           </NavLink>
         ))}

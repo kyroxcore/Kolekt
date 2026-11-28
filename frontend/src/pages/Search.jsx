@@ -1,3 +1,4 @@
+import Icon from "../components/Icons";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Empty, Loader, PageHead, Segmented, useApi } from "../components/ui";
@@ -31,7 +32,7 @@ export default function Search() {
     <div className="page">
       <PageHead kicker="Recherche" title="Trouver une collecte" />
       <div className="searchbar big">
-        <span>⌕</span>
+        <Icon name="search" size={18} />
         <input autoFocus placeholder="Titre ou type d'événement…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <div className="filters">
@@ -53,9 +54,9 @@ export default function Search() {
       </div>
       <div className="muted small-title">{loading ? "Recherche…" : `${list.length} résultat${list.length > 1 ? "s" : ""}`}</div>
       {loading && !data ? <Loader /> : list.length === 0 ? (
-        <Empty icon="⌕" title="Aucun résultat">Essaie un autre mot-clé ou retire un filtre.</Empty>
+        <Empty title="Aucune collecte trouvée">Essaie un autre mot-clé ou retire un filtre.</Empty>
       ) : (
-        <div className="cards-grid">{list.map((c) => <CollecteCard key={c.id} c={c} />)}</div>
+        <div className="cards-grid stagger">{list.map((c) => <CollecteCard key={c.id} c={c} />)}</div>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import Icon from "../components/Icons";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -223,7 +224,7 @@ export default function Create() {
             ))}
             <button type="button" className="add-dashed" onClick={() => setVendors([...vendors, emptyVendor()])}>+ Ajouter un prestataire</button>
           </div>
-          <p className="note">🔒 Destinataires verrouillés : seuls ces prestataires pourront recevoir l'argent. En ajouter un plus tard exigera l'accord des validateurs.</p>
+          <p className="note lock-note">Destinataires verrouillés : seuls ces prestataires pourront recevoir l'argent. En ajouter un plus tard exigera l'accord des validateurs.</p>
         </>
       )}
 
@@ -231,7 +232,7 @@ export default function Create() {
         <Card className="stack">
           <p className="muted">Tu es l'organisateur. Ajoute les membres et choisis tes validateurs.</p>
           <div className="searchbar">
-            <span>＋</span>
+            <Icon name="plus" size={18} />
             <input placeholder="Ajouter depuis mes contacts (nom ou téléphone)…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           {results.length > 0 && (

@@ -1,6 +1,8 @@
 import { createContext, forwardRef, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { FaceAvatar, WaitingScene } from "./Illustrations";
+import Icon from "./Icons";
 import { OPERATORS, ROLE, pct } from "../utils";
 
 /* ---------- Anneau de progression (remplace les barres des maquettes) ---------- */
@@ -121,10 +123,10 @@ export function PageHead({ kicker, title, back, actions, tone }) {
   );
 }
 
-export function Empty({ icon = "◌", title, children }) {
+export function Empty({ title, children }) {
   return (
     <div className="empty">
-      <div className="empty-icon">{icon}</div>
+      <WaitingScene className="empty-illu" />
       <b>{title}</b>
       {children && <p>{children}</p>}
     </div>
@@ -167,30 +169,26 @@ export function Modal({ open, onClose, title, children, footer }) {
   );
 }
 
-export function AiNote({ title = "Assistant IA", children, loading, onRefresh }) {
+export function AiNote({ title = "Assistant", children, loading, onRefresh }) {
   return (
     <div className="ai-note">
       <div className="ai-head">
-        <span className="ai-spark">✦</span>
         <b>{title}</b>
         {onRefresh && (
           <button className="ai-refresh" onClick={onRefresh} disabled={loading} title="Régénérer">
-            ↻
+            <Icon name="refresh" size={16} />
           </button>
         )}
       </div>
-      <div className="ai-body">{loading ? <span className="shimmer">L'assistant rédige…</span> : children}</div>
+      <div className="ai-body">{loading ? <span className="typing"><i /><i /><i /> en train d'écrire</span> : children}</div>
     </div>
   );
 }
 
 export function Avatar({ name = "?", size = 40 }) {
-  const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
-  return (
-    <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.42, background: `hsl(${hue} 55% 88%)`, color: `hsl(${hue} 45% 28%)` }}>
-      {name.trim()[0]?.toUpperCase()}
-    </span>
-  );
+  if (name === "Anonyme")
+    return <span className="avatar anon" style={{ width: size, height: size, fontSize: size * 0.42 }}>?</span>;
+  return <FaceAvatar name={name || "?"} size={size} />;
 }
 
 export function Stat({ label, value, tone }) {

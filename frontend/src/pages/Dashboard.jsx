@@ -1,6 +1,8 @@
+import Icon from "../components/Icons";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
+import { CountUp } from "../components/motion";
 import { Avatar, Empty, ErrorBox, LinkButton, Loader, Segmented, useApi } from "../components/ui";
 import { fmt } from "../utils";
 import CollecteCard from "./CollecteCard";
@@ -20,13 +22,13 @@ export default function Dashboard({ archived }) {
       <div className="hello">
         <Avatar name={user.full_name} size={52} />
         <div>
-          <span className="muted">{hour < 18 ? "Bonjour" : "Bonsoir"}</span>
-          <h1>{user.full_name}</h1>
+          <span className="muted">{hour < 18 ? "Bonjour" : "Bonsoir"},</span>
+          <h1>{user.full_name.split(" ")[0]}</h1>
         </div>
       </div>
 
       <form className="searchbar" onSubmit={(e) => { e.preventDefault(); nav(`/recherche?q=${encodeURIComponent(q)}`); }}>
-        <span>⌕</span>
+        <Icon name="search" size={18} />
         <input placeholder="Rechercher une collecte…" value={q} onChange={(e) => setQ(e.target.value)} />
       </form>
 
@@ -43,7 +45,7 @@ export default function Dashboard({ archived }) {
         <div className="summary-strip">
           <div><b>{list.length}</b><span>en cours</span></div>
           <div><b>{organized.length}</b><span>que j'organise</span></div>
-          <div><b>{fmt(organized.reduce((a, c) => a + c.collected, 0))}</b><span>réunis sur mes collectes</span></div>
+          <div><b><CountUp value={organized.reduce((a, c) => a + c.collected, 0)} format={fmt} /></b><span>réunis sur mes collectes</span></div>
           <div className={due ? "warn" : ""}><b>{due}</b><span>part{due > 1 ? "s" : ""} à payer</span></div>
         </div>
       )}
@@ -52,11 +54,11 @@ export default function Dashboard({ archived }) {
       {loading && !data ? (
         <Loader />
       ) : list.length === 0 ? (
-        <Empty icon={archived ? "▤" : "◐"} title={archived ? "Aucune archive" : "Aucune collecte en cours"}>
-          {archived ? "Les collectes clôturées apparaîtront ici avec leur rapport PDF." : "Crée ta première collecte ou rejoins-en une avec un lien de partage."}
+        <Empty title={archived ? "Pas encore d'archives" : "Rien en cours pour le moment"}>
+          {archived ? "Les collectes clôturées apparaîtront ici avec leur rapport PDF." : "Lance la cotisation de ton prochain événement, ou ouvre le lien qu'un proche t'a envoyé."}
         </Empty>
       ) : (
-        <div className="cards-grid">
+        <div className="cards-grid stagger">
           {list.map((c) => <CollecteCard key={c.id} c={c} />)}
         </div>
       )}

@@ -15,7 +15,7 @@ export default function Share() {
   };
   return (
     <div className="page narrow">
-      <PageHead kicker="Collecte créée" title="Partager" tone="mint" />
+      <PageHead kicker="Collecte créée" title="Maintenant, invite tes proches" tone="mint" />
       <Card className="share-card">
         <div className="qr-frame">
           <QRCodeSVG value={c.share_url} size={196} fgColor="#2B1B3F" bgColor="transparent" level="M" />

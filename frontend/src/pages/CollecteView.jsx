@@ -5,6 +5,7 @@ import {
   AiNote, Avatar, Button, Card, ErrorBox, Field, LinkButton, Loader, Meter, Modal, OperatorPicker, RoleTag, Ring,
   Segmented, Stat, Tag, useApi, useToast,
 } from "../components/ui";
+import { CountUp } from "../components/motion";
 import { dateFr, daysLeftLabel, fmt, opLabel, pct, short, timeFr, phoneFr } from "../utils";
 
 export const VENDOR_STATE = {
@@ -39,7 +40,7 @@ function Transparency({ c, refEl }) {
         { value: "audit", label: "Journal" },
       ]} />
       {tab === "contrib" && (
-        <ul className="ledger">
+        <ul className="ledger stagger">
           {c.contributions.length === 0 && <li className="muted">Aucune contribution pour l'instant.</li>}
           {c.contributions.map((k) => (
             <li key={k.id}>
@@ -325,9 +326,9 @@ export default function CollecteView() {
 
         {isOrg ? (
           <div className="hero-kpis">
-            <Stat label="Collecté" value={short(c.stats.collected)} />
-            <Stat label="Payé" value={short(c.stats.paid_out)} />
-            <Stat label="Dispo" value={short(c.stats.available)} />
+            <Stat label="Collecté" value={<CountUp value={c.stats.collected} format={short} />} />
+            <Stat label="Payé" value={<CountUp value={c.stats.paid_out} format={short} />} />
+            <Stat label="Dispo" value={<CountUp value={c.stats.available} format={short} />} />
             <Ring value={progress} size={86} stroke={9} color="var(--sun)" track="rgba(255,255,255,.18)">
               <span className="ring-light">{progress}%</span>
             </Ring>
@@ -339,7 +340,7 @@ export default function CollecteView() {
             </Ring>
             <div>
               <div className="muted-light">Réuni sur l'objectif</div>
-              <div className="money-xl">{fmt(c.stats.collected)}</div>
+              <div className="money-xl"><CountUp value={c.stats.collected} format={fmt} /></div>
               <div className="muted-light">/ {fmt(c.goal)}</div>
               <div className="muted-light">{c.stats.expected} participants · {c.stats.payers} ont payé</div>
             </div>
@@ -349,7 +350,7 @@ export default function CollecteView() {
 
       {closed && (
         <Link to={`/collectes/${c.id}/cloture`} className="banner">
-          🎉 Collecte clôturée — voir le bilan, les remerciements et le rapport PDF →
+          Collecte clôturée : voir le bilan, les remerciements et le rapport PDF →
         </Link>
       )}
 

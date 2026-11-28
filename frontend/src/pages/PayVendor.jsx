@@ -52,7 +52,7 @@ export default function PayVendor() {
     <div className="page narrow">
       <PageHead kicker="Payer un prestataire" title="Mode de paiement" back={`/collectes/${id}`} />
       {payable.length === 0 ? (
-        <Empty icon="✓" title="Tous les prestataires sont payés" />
+        <Empty title="Tous les prestataires sont payés" />
       ) : (
         <Card className="stack">
           <Field label="Prestataire">
