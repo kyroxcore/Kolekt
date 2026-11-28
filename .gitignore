@@ -6,3 +6,4 @@ backend/media/
 backend/staticfiles/
 frontend/node_modules/
 frontend/dist/
+backend/db.sqlite3
