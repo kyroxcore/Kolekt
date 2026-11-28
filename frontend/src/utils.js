@@ -34,3 +34,15 @@ export const capFirst = (t = "") => t.charAt(0).toUpperCase() + t.slice(1);
 // Frais de service Kolekt : 1 % payé par le participant en plus de sa part (même règle que SERVICE_FEE_PERCENT côté serveur).
 export const SERVICE_FEE_PERCENT = 1;
 export const serviceFee = (amount) => Math.ceil((Number(amount) || 0) * SERVICE_FEE_PERCENT / 100);
+
+// Lien de partage : si le serveur renvoie une adresse « localhost », on prend l'adresse réellement utilisée
+// (par exemple l'IP du PC quand l'appli est ouverte depuis un téléphone), sinon le QR code ne marcherait pas.
+export const publicLink = (url) => {
+  try {
+    const u = new URL(url);
+    if (["localhost", "127.0.0.1"].includes(u.hostname) && !["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+      return window.location.origin + u.pathname;
+    }
+  } catch {}
+  return url;
+};

@@ -7,7 +7,7 @@ import {
 } from "../components/ui";
 import Weave from "../components/Weave";
 import { CountUp } from "../components/motion";
-import { dateFr, daysLeftLabel, fmt, opLabel, pct, short, timeFr, phoneFr, capFirst } from "../utils";
+import { dateFr, daysLeftLabel, fmt, opLabel, pct, short, timeFr, phoneFr, capFirst, publicLink } from "../utils";
 
 export const VENDOR_STATE = {
   paid: { label: "Payé", tone: "mint" },
@@ -171,7 +171,7 @@ function RemindModal({ c, open, onClose }) {
   return (
     <Modal open={open} onClose={onClose} title="Relancer les retardataires"
       footer={<>
-        <a className="btn btn-whatsapp" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${c.share_url}`)}`}>WhatsApp</a>
+        <a className="btn btn-whatsapp" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${publicLink(c.share_url)}`)}`}>WhatsApp</a>
         <Button loading={sending} onClick={send} disabled={!text}>Notifier dans l'appli</Button>
       </>}>
       <div className="stack">

@@ -631,3 +631,16 @@ input[type="file"] { padding: 10px; background: var(--ground); }
 .fee-lines dt { color: var(--mute); }
 .fee-lines dd { margin: 0; font-weight: 600; }
 .fee-lines .total dt, .fee-lines .total dd { color: var(--ink); font-weight: 800; }
+
+/* ---------- Web mobile ---------- */
+@media (max-width: 860px) {
+  /* iOS zoome sur les champs en dessous de 16 px */
+  input, select, textarea, .searchbar input { font-size: 16px; }
+  .topbar { padding-top: calc(12px + env(safe-area-inset-top)); }
+  .welcome { padding-top: calc(20px + env(safe-area-inset-top)); }
+  .btn, .chip, .op, .tabbar a { -webkit-tap-highlight-color: transparent; }
+  .tabbar a { min-height: 48px; justify-content: center; }
+  .hero-actions .chip { padding: 8px 12px; }
+  .modal { padding-bottom: env(safe-area-inset-bottom); }
+  body { overscroll-behavior-y: none; }
+}
