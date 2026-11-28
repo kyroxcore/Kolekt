@@ -105,7 +105,7 @@ Ouvre http://localhost:5173. Vite redirige `/api` vers Django.
   sur ses 8 derniers chiffres à la création, à l'ajout, à l'approbation et juste avant chaque paiement ; si un membre
   rejoint avec le numéro d'un prestataire, les paiements vers ce numéro sont bloqués et l'organisateur et les validateurs
   sont alertés. Chaque tentative bloquée est tracée dans l'audit.
-- Protection des comptes : limitation des tentatives de connexion (par IP et par compte), nouveau jeton à chaque connexion,
+- Protection des comptes : limitation des tentatives de connexion (20 par minute et par IP, 30 par heure et par compte), nouveau jeton à chaque connexion,
   jetons qui expirent après 7 jours, limitation des opérations d'argent, plafond de 2 000 000 F par paiement.
 - Justificatifs : seulement JPG, PNG ou PDF (contenu vérifié), 5 Mo maximum, servis en téléchargement.
 - En production (`DJANGO_DEBUG=0`) : clé secrète obligatoire, cookies sécurisés, HSTS, en-têtes de sécurité (Django et nginx).

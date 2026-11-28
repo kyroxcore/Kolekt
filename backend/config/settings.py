@@ -100,7 +100,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "user": os.getenv("THROTTLE_USER", "600/min"),
         "login": os.getenv("THROTTLE_LOGIN", "20/min"),              # par adresse IP
-        "login_account": os.getenv("THROTTLE_LOGIN_ACCOUNT", "10/hour"),  # par compte visé
+        "login_account": os.getenv("THROTTLE_LOGIN_ACCOUNT", "30/hour"),  # par compte visé
         "register": os.getenv("THROTTLE_REGISTER", "10/hour"),
         "money": os.getenv("THROTTLE_MONEY", "30/min"),            # paiements, demandes, validations
     },
