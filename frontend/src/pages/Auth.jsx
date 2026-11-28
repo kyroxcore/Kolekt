@@ -8,25 +8,27 @@ import { fmt } from "../utils";
 import { Button, ErrorBox, Field, LinkButton, Modal } from "../components/ui";
 
 /* Un exemple concret plutôt qu'une illustration : la caisse d'un mariage, telle qu'on la voit dans l'app. */
+// Mêmes chiffres que la collecte de démonstration (seed_demo) : 350 000 sur 500 000 FCFA, 10 contributeurs sur 40.
 const DEMO = [
   { id: 1, who: "Tante Brigitte", when: "hier, 19 h 12", amount: 50000 },
-  { id: 2, who: "Tonton Félix", when: "hier, 21 h 40", amount: 25000 },
-  { id: 3, who: "Rachida", when: "aujourd'hui, 8 h 05", amount: 25000 },
-  { id: 4, who: "Les cousins de Ouidah", when: "aujourd'hui, 11 h 30", amount: 100000 },
+  { id: 2, who: "Tonton Félix", when: "hier, 21 h 40", amount: 50000 },
+  { id: 3, who: "Grâce T.", when: "aujourd'hui, 8 h 05", amount: 50000 },
+  { id: 4, who: "Paulin G.", when: "aujourd'hui, 11 h 30", amount: 25000 },
 ];
+const DEMO_OTHERS = { id: 5, who: "6 autres contributions", amount: 175000 };
 const DEMO_COLORS = ["var(--curcuma)", "#4fa585", "#9cc5b5", "#e7c27f"];
-const DEMO_GOAL = 400000;
+const DEMO_GOAL = 500000;
 
 function DemoCaisse() {
-  const total = DEMO.reduce((a, d) => a + d.amount, 0);
+  const total = DEMO.reduce((a, d) => a + d.amount, 0) + DEMO_OTHERS.amount;
   return (
     <section className="demo-caisse" aria-label="Exemple de collecte">
       <header>
         <b>Mariage de Chantal</b>
-        <span>4 participants sur 12</span>
+        <span>10 contributeurs sur 40</span>
       </header>
       <div className="demo-amount">{fmt(total)}<small>sur {fmt(DEMO_GOAL)}</small></div>
-      <Weave light parts={DEMO.map((d) => ({ id: d.id, amount: d.amount, label: d.who }))} goal={DEMO_GOAL} />
+      <Weave light parts={[...DEMO, DEMO_OTHERS].map((d) => ({ id: d.id, amount: d.amount, label: d.who }))} goal={DEMO_GOAL} />
       <ul className="demo-list">
         {DEMO.map((d, i) => (
           <li key={d.id}>
@@ -37,8 +39,8 @@ function DemoCaisse() {
         ))}
       </ul>
       <div className="demo-out">
-        <span>Traiteur Saveurs du Golfe, validé par 2 proches</span>
-        <span>{fmt(150000)} versés</span>
+        <span>Salle de fête, validé par 2 proches</span>
+        <span>{fmt(200000)} versés</span>
       </div>
     </section>
   );

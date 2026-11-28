@@ -27,9 +27,10 @@ export default function VendorConfirm() {
         <h1>{data.service}</h1>
         <p className="muted">{data.holder_name}, pour {data.collecte}</p>
         <div className="money-xl dark">{fmt(data.amount)}</div>
-        <p className="muted">Réf #{data.reference}</p>
+        <p className="muted">Réf. {data.reference}</p>
+        <p className="note"><span className="test-badge">Mode test</span> Transfert simulé : aucun argent réel n'a été envoyé.</p>
         {data.status === "confirmed" ? (
-          <div className="status-pill ok">✓ Merci, réception confirmée</div>
+          <div className="status-pill ok">Merci, réception confirmée</div>
         ) : (
           <Button loading={busy} className="block" onClick={confirm}>Je confirme avoir reçu le paiement</Button>
         )}

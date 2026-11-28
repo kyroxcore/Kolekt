@@ -124,18 +124,18 @@ export function Receipt() {
           <>
             <span className="check-big" aria-hidden="true">✓</span>
             <h2>Contribution confirmée</h2>
-            <p className="muted">Le paiement a été confirmé par l'opérateur. Tout le groupe le voit déjà dans la caisse.</p>
+            <p className="muted">Le paiement a été confirmé par la passerelle de paiement de test. Tout le groupe le voit déjà dans la caisse.</p>
           </>
         ) : r.status === "failed" ? (
           <>
             <h2>Paiement refusé</h2>
-            <p className="muted">L'opérateur a refusé ce paiement. Aucun montant n'a été ajouté à la caisse.</p>
+            <p className="muted">La passerelle de test a refusé ce paiement. Aucun montant n'a été ajouté à la caisse.</p>
           </>
         ) : (
           <>
             <span className="spin dark" />
             <h2>Paiement en attente</h2>
-            <p className="muted">L'opérateur n'a pas encore confirmé. Ce reçu se met à jour dès la confirmation.</p>
+            <p className="muted">La passerelle de test n'a pas encore confirmé. Ce reçu se met à jour dès la confirmation.</p>
           </>
         )}
         <div className="ticket">

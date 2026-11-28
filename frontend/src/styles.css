@@ -703,3 +703,5 @@ input[type="file"] { padding: 10px; background: var(--ground); }
   .op { justify-content: flex-start; padding: 14px; }
   .stats-row .stat-v { font-size: 20px; }
 }
+.closing-stats .stat-v { font-size: clamp(17px, 2.4vw, 24px); white-space: nowrap; }
+@media (max-width: 560px) { .closing-stats { grid-template-columns: 1fr; } .closing-stats > .stat + .stat { border-left: 0; padding-left: 4px; border-top: 1px solid var(--line-soft); } }

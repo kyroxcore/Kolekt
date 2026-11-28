@@ -76,7 +76,7 @@ export default function Closing() {
     <div className="page narrow">
       <PageHead title="Bilan de la collecte" back={`/collectes/${id}`} />
       <Card>
-        <div className="stats-row">
+        <div className="stats-row closing-stats">
           <Stat label="Collecté" value={fmt(c.stats.collected)} tone="plum" />
           <Stat label="Payé" value={fmt(c.stats.paid_out)} tone="mint" />
           <Stat label="Surplus" value={fmt(surplus)} tone="coral" />
