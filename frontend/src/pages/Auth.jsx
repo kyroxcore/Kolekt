@@ -14,7 +14,7 @@ const DEMO = [
   { id: 3, who: "Rachida", when: "aujourd'hui, 8 h 05", amount: 25000 },
   { id: 4, who: "Les cousins de Ouidah", when: "aujourd'hui, 11 h 30", amount: 100000 },
 ];
-const DEMO_COLORS = ["var(--curcuma)", "var(--bissap)", "var(--leaf)", "var(--sky)"];
+const DEMO_COLORS = ["var(--curcuma)", "#4fa585", "#9cc5b5", "#e7c27f"];
 const DEMO_GOAL = 400000;
 
 function DemoCaisse() {

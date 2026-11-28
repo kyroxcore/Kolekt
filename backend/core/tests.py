@@ -163,3 +163,13 @@ class FraudTests(FlowTests):
 
     def test_contribution_ceiling(self):
         self.assertEqual(self.pay(self.member, 50_000_000).status_code, 400)
+
+
+class IdempotencyTests(FlowTests):
+    def test_same_key_never_charges_twice(self):
+        self.as_(self.member)
+        body = {"amount": 25_000, "operator": "MTN", "phone": "0166000003", "idempotency_key": "abc-123"}
+        r1 = self.client.post(f"/api/collectes/{self.c.id}/contributions", body, format="json")
+        r2 = self.client.post(f"/api/collectes/{self.c.id}/contributions", body, format="json")
+        self.assertEqual(r1.json()["reference"], r2.json()["reference"])
+        self.assertEqual(self.c.contributions.count(), 1)

@@ -74,6 +74,7 @@ class Collecte(models.Model):
     SURPLUS_CHOICES = [("", "—"), ("refund", "Remboursement"), ("carry", "Report"), ("donate", "Don")]
 
     title = models.CharField(max_length=150)
+    description = models.TextField(blank=True, max_length=600)
     slug = models.SlugField(max_length=180, unique=True)
     event_type = models.CharField(max_length=60)
     goal = models.PositiveIntegerField()
@@ -183,10 +184,15 @@ class Contribution(models.Model):
     status = models.CharField(max_length=10, choices=STATUS, default="pending")
     reference = models.CharField(max_length=20, unique=True)
     provider_ref = models.CharField(max_length=60, blank=True)
+    # Clé envoyée par le navigateur : un double clic ou un renvoi ne crée jamais un deuxième paiement.
+    idempotency_key = models.CharField(max_length=64, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "idempotency_key"], name="contribution_unique_idempotency"),
+        ]
 
     def save(self, *args, **kwargs):
         if not self.reference:

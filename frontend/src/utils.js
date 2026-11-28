@@ -1,4 +1,5 @@
-export const fmt = (n) => `${Math.round(Number(n) || 0).toLocaleString("fr-FR").replace(/ | /g, " ")} F`;
+// Montants en francs CFA (XOF), format béninois : « 350 000 FCFA »
+export const fmt = (n) => `${Math.round(Number(n) || 0).toLocaleString("fr-FR").replace(/ | /g, " ")} FCFA`;
 export const short = (n) => {
   n = Number(n) || 0;
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(".", ",").replace(",0", "")}M`;
@@ -10,9 +11,9 @@ export const dateFr = (d, opts = { day: "2-digit", month: "short", year: "numeri
   d ? new Date(d).toLocaleDateString("fr-FR", opts) : "";
 export const timeFr = (d) => (d ? new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : "");
 export const OPERATORS = [
-  { id: "MTN", label: "MTN", color: "#FFCB05" },
-  { id: "MOOV", label: "Moov", color: "#0067B1" },
-  { id: "CELTIIS", label: "Celtiis", color: "#E30613" },
+  { id: "MTN", label: "MTN MoMo", color: "#FFCB05" },
+  { id: "MOOV", label: "Moov Money", color: "#0067B1" },
+  { id: "CELTIIS", label: "Celtiis Cash", color: "#E30613" },
 ];
 export const opLabel = (id) => OPERATORS.find((o) => o.id === id)?.label || id;
 export const ROLE = {

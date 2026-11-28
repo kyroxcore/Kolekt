@@ -89,14 +89,23 @@ def vendor_funding(collecte):
     return rows
 
 
-def record_contribution(collecte, user, amount, operator, phone, anonymous):
+def record_contribution(collecte, user, amount, operator, phone, anonymous, idempotency_key=None):
+    if idempotency_key:
+        existing = Contribution.objects.filter(user=user, idempotency_key=idempotency_key).first()
+        if existing:
+            if existing.collecte_id != collecte.id or existing.amount != amount:
+                raise ValidationError("Cette demande de paiement a déjà été utilisée.")
+            if existing.status == "failed":
+                raise ValidationError("Ce paiement a été refusé. Recommence depuis le formulaire.")
+            return existing  # même demande renvoyée : on ne débite pas une deuxième fois
     if collecte.status != "open":
         raise ValidationError("Cette collecte est clôturée.")
     if collecte.share_type == "fixed" and collecte.share_amount and amount != collecte.share_amount:
         raise ValidationError(f"La part est fixée à {fmt(collecte.share_amount)}.")
     fee = service_fee(amount)
     Membership.objects.get_or_create(collecte=collecte, user=user, defaults={"role": "member"})
-    c = Contribution.objects.create(collecte=collecte, user=user, amount=amount, fee=fee, operator=operator, phone=phone, anonymous=anonymous)
+    c = Contribution.objects.create(collecte=collecte, user=user, amount=amount, fee=fee, operator=operator, phone=phone,
+                                    anonymous=anonymous, idempotency_key=idempotency_key or None)
     # Le participant est débité de sa part + les frais ; seule la part entre dans la caisse.
     result = get_gateway().collect(amount=amount + fee, operator=operator, phone=phone, description=collecte.title)
     who = "Anonyme" if anonymous else user.full_name

@@ -24,7 +24,7 @@ export default function Admin() {
       <div className="stats-row four">
         <Card><Stat label="Collectes" value={data.collectes} tone="plum" /><small className="muted">{data.collectes_open} en cours</small></Card>
         <Card><Stat label="Utilisateurs" value={data.users} tone="coral" /></Card>
-        <Card><Stat label="Volume F" value={short(data.volume)} tone="mint" /><small className="muted">{fmt(data.volume)}</small></Card>
+        <Card><Stat label="Volume (FCFA)" value={short(data.volume)} tone="mint" /><small className="muted">{fmt(data.volume)}</small></Card>
         <Card><Stat label="Versé aux prestataires" value={short(data.paid_out)} tone="sun" /></Card>
       </div>
       <Card>

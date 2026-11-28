@@ -38,7 +38,7 @@ function VendorEditor({ v, onChange, onRemove }) {
         <input className="vendor-service" placeholder="Poste (ex. Salle de fête)" value={v.service} onChange={(e) => set("service", e.target.value)} />
         <div className="money-input">
           <input inputMode="numeric" placeholder="0" value={v.budget} onChange={(e) => set("budget", e.target.value.replace(/\D/g, ""))} />
-          <span>F</span>
+          <span>FCFA</span>
         </div>
         <button type="button" className="icon-btn" onClick={onRemove} aria-label="Retirer">✕</button>
       </div>
@@ -65,7 +65,7 @@ export default function Create() {
   const toast = useToast();
   const [step, setStep] = useState(0);
   const [info, setInfo] = useState({
-    title: "", event_type: "Mariage", custom_type: "", goal: "", deadline: "", mode: "event",
+    title: "", description: "", event_type: "Mariage", custom_type: "", goal: "", deadline: "", mode: "event",
     share_type: "suggested", share_amount: "", expected_participants: "",
   });
   const [vendors, setVendors] = useState([emptyVendor()]);
@@ -108,7 +108,7 @@ export default function Create() {
 
   const validStep = () => {
     if (step === 0) {
-      if (!info.title.trim() || !type.trim() || goal < 1000 || !info.deadline) return "Remplis le titre, le type, l'objectif (≥ 1 000 F) et la date limite.";
+      if (!info.title.trim() || !type.trim() || goal < 1000 || !info.deadline) return "Remplis le titre, le type, l'objectif (au moins 1 000 FCFA) et la date limite.";
       if (info.share_type !== "free" && !Number(info.share_amount)) return "Indique le montant de la part.";
     }
     if (step === 1) {
@@ -136,7 +136,7 @@ export default function Create() {
       const c = await api("/collectes", {
         method: "POST",
         body: {
-          title: info.title, event_type: type, goal, deadline: info.deadline, mode: info.mode,
+          title: info.title, description: info.description, event_type: type, goal, deadline: info.deadline, mode: info.mode,
           share_type: info.share_type, share_amount: info.share_type === "free" ? null : Number(info.share_amount),
           expected_participants: Number(info.expected_participants) || null, required_approvals: required,
           vendors: vendors.filter((v) => v.service && v.holder_name).map(({ service, holder_name, operator, phone, budget }) => ({ service, holder_name, operator, phone, budget: Number(budget) })),
@@ -159,6 +159,9 @@ export default function Create() {
       {step === 0 && (
         <Card className="stack">
           <Field label="Titre"><input value={info.title} onChange={setI("title")} placeholder="Mariage de Chantal" /></Field>
+          <Field label="Description" hint="Facultatif. Dis en une ou deux phrases à quoi sert l'argent.">
+            <textarea rows={3} maxLength={600} value={info.description} onChange={setI("description")} placeholder="Le mariage aura lieu le 5 décembre à Cotonou. L'argent servira à payer la salle, le traiteur et la décoration." />
+          </Field>
           <Field label="Type d'événement">
             <div className="chips">
               {EVENT_TYPES.map((t) => (
@@ -169,7 +172,7 @@ export default function Create() {
           </Field>
           <div className="grid-2">
             <Field label="Objectif">
-              <div className="money-input big"><input inputMode="numeric" value={info.goal} placeholder="500 000" onChange={(e) => setInfo({ ...info, goal: e.target.value.replace(/\D/g, "") })} /><span>F</span></div>
+              <div className="money-input big"><input inputMode="numeric" value={info.goal} placeholder="500 000" onChange={(e) => setInfo({ ...info, goal: e.target.value.replace(/\D/g, "") })} /><span>FCFA</span></div>
             </Field>
             <Field label="Date limite"><input type="date" value={info.deadline} min={new Date().toISOString().slice(0, 10)} onChange={setI("deadline")} /></Field>
           </div>
@@ -183,10 +186,10 @@ export default function Create() {
           <div className="grid-2">
             {info.share_type !== "free" && (
               <Field label={info.share_type === "fixed" ? "Part fixe par personne" : "Part suggérée"}>
-                <div className="money-input"><input inputMode="numeric" value={info.share_amount} placeholder="5 000" onChange={(e) => setInfo({ ...info, share_amount: e.target.value.replace(/\D/g, "") })} /><span>F</span></div>
+                <div className="money-input"><input inputMode="numeric" value={info.share_amount} placeholder="5 000" onChange={(e) => setInfo({ ...info, share_amount: e.target.value.replace(/\D/g, "") })} /><span>FCFA</span></div>
               </Field>
             )}
-            <Field label="Participants attendus" hint="Aide l'IA à proposer un budget.">
+            <Field label="Participants attendus" hint="Sert à proposer un budget et une part par personne.">
               <input inputMode="numeric" value={info.expected_participants} placeholder="40" onChange={(e) => setInfo({ ...info, expected_participants: e.target.value.replace(/\D/g, "") })} />
             </Field>
           </div>
@@ -205,7 +208,7 @@ export default function Create() {
             </div>
             <div className="meter meter-coral"><i style={{ width: `${pct(budgetTotal, goal)}%` }} /></div>
           </div>
-          <AiNote title="Budget suggéré par l'IA" loading={aiLoading} onRefresh={loadAi}>
+          <AiNote title="Budget suggéré (modèle par type d'événement)" loading={aiLoading} onRefresh={loadAi}>
             {ai && (
               <>
                 <p>{ai.text}</p>

@@ -24,7 +24,7 @@ FALLBACK_TEMPLATE = [("Poste principal", 60), ("Logistique", 25), ("Divers", 15)
 
 
 def fmt(n):
-    return f"{int(n):,}".replace(",", " ") + " F"
+    return f"{int(n):,}".replace(",", " ") + " FCFA"
 
 
 def _template_for(event_type):
@@ -106,7 +106,7 @@ def reminder(collecte, tone="amical"):
     share = f" Ta part : {fmt(f['share'])}." if f["share"] else ""
     default = (
         f"Bonjour ! Petit rappel pour « {f['title']} » : nous avons réuni {fmt(f['collected'])} sur {fmt(f['goal'])}. "
-        f"Il reste {max(f['days_left'], 0)} jour(s) pour participer.{share} Tu peux payer en 1 minute par mobile money. Merci 🙏"
+        f"Il reste {max(f['days_left'], 0)} jour(s) pour participer.{share} Tu peux payer en 1 minute par mobile money. Merci !"
     )
     text = _claude(
         SYSTEM,
@@ -118,9 +118,11 @@ def reminder(collecte, tone="amical"):
 
 def summary(collecte):
     f = facts(collecte)
+    reste = max(f["goal"] - f["collected"], 0)
     default = (
-        f"{fmt(f['collected'])} réunis sur {fmt(f['goal'])}, {f['payers']} sur {f['expected']} ont payé. "
-        f"{fmt(f['paid_out'])} déjà versés aux prestataires, {fmt(f['available'])} disponibles."
+        f"{fmt(f['collected'])} réunis sur {fmt(f['goal'])}. {f['payers']} personnes ont contribué sur {f['expected']}. "
+        + (f"Il reste {fmt(reste)} à collecter. " if reste else "")
+        + f"{fmt(f['paid_out'])} déjà versés aux prestataires, {fmt(f['available'])} disponibles en caisse."
     )
     if collecte.status == "closed" or f["collected"] >= f["goal"]:
         surplus = f["collected"] - f["paid_out"] if collecte.status == "closed" else f["collected"] - f["goal"]

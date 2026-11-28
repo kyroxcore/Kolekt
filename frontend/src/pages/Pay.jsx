@@ -1,16 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import { CelebrationScene, WaitingScene } from "../components/Illustrations";
+import { WaitingScene } from "../components/Illustrations";
 import { Button, Card, ErrorBox, Field, LinkButton, Loader, OperatorPicker, PageHead, Segmented, useApi } from "../components/ui";
-import { SERVICE_FEE_PERCENT, dateFr, fmt, opLabel, serviceFee } from "../utils";
+import { SERVICE_FEE_PERCENT, dateFr, fmt, opLabel, serviceFee, timeFr } from "../utils";
+
+const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
 export default function Pay() {
   const { id } = useParams();
   const { user } = useAuth();
   const nav = useNavigate();
   const { data: c } = useApi(`/collectes/${id}`);
+  // Une clé unique par tentative : un double clic ne débite jamais deux fois.
+  const payKey = useRef(newKey());
   const [form, setForm] = useState(null);
   const [step, setStep] = useState("form"); // form | waiting
   const [error, setError] = useState(null);
@@ -34,11 +38,12 @@ export default function Pay() {
     try {
       // Laisse le temps d'afficher l'écran « confirme sur ton téléphone » (sandbox).
       const [r] = await Promise.all([
-        api(`/collectes/${id}/contributions`, { method: "POST", body: { ...form, amount: Number(form.amount) } }),
+        api(`/collectes/${id}/contributions`, { method: "POST", body: { ...form, amount: Number(form.amount), idempotency_key: payKey.current } }),
         new Promise((res) => setTimeout(res, 1600)),
       ]);
       nav(`/recu/${r.reference}`, { replace: true });
     } catch (err) {
+      payKey.current = newKey(); // nouvelle tentative = nouvelle clé
       setError(err);
       setStep("form");
     }
@@ -71,7 +76,7 @@ export default function Pay() {
             <div className="money-input huge">
               <input inputMode="numeric" readOnly={fixed} required value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/\D/g, "") })} placeholder="5 000" />
-              <span>F</span>
+              <span>FCFA</span>
             </div>
             {!fixed && (
               <div className="chips mt">
@@ -100,7 +105,7 @@ export default function Pay() {
           </dl>
           <ErrorBox error={error} />
           <Button type="submit" disabled={!Number(form.amount)}>Payer {fmt(Number(form.amount || 0) + serviceFee(form.amount))}</Button>
-          <p className="note center">Mode test : un numéro se terminant par 13 simule un refus.</p>
+          <p className="note center"><span className="test-badge">Mode test</span> Aucun argent réel n'est débité. Un numéro qui se termine par 13 simule un refus.</p>
         </Card>
       </form>
     </div>
@@ -115,24 +120,43 @@ export function Receipt() {
   return (
     <div className="page narrow">
       <Card className="receipt">
-        <CelebrationScene className="receipt-illu" />
-        <h2>Merci {r.anonymous ? "" : r.contributor.split(" ")[0]} !</h2>
-        <p className="muted">Ta part est bien arrivée. Tout le groupe la voit déjà dans la caisse.</p>
+        {r.status === "success" ? (
+          <>
+            <span className="check-big" aria-hidden="true">✓</span>
+            <h2>Contribution confirmée</h2>
+            <p className="muted">Le paiement a été confirmé par l'opérateur. Tout le groupe le voit déjà dans la caisse.</p>
+          </>
+        ) : r.status === "failed" ? (
+          <>
+            <h2>Paiement refusé</h2>
+            <p className="muted">L'opérateur a refusé ce paiement. Aucun montant n'a été ajouté à la caisse.</p>
+          </>
+        ) : (
+          <>
+            <span className="spin dark" />
+            <h2>Paiement en attente</h2>
+            <p className="muted">L'opérateur n'a pas encore confirmé. Ce reçu se met à jour dès la confirmation.</p>
+          </>
+        )}
         <div className="ticket">
-          <span className="ticket-ref">Reçu #{r.reference}</span>
+          <span className="ticket-ref">Reçu n° {r.reference}</span>
           <div className="money-lg">{fmt(r.amount)}</div>
-          <div className="muted">
-            {r.collecte_title}, le {dateFr(r.created_at, { day: "2-digit", month: "2-digit" })}
-          </div>
+          <div className="muted">{r.collecte_title}</div>
           <dl className="kv small">
+            <div><dt>Statut</dt><dd>{r.status === "success" ? "Confirmé" : r.status === "failed" ? "Refusé" : "En attente"}</dd></div>
+            <div><dt>Date</dt><dd>{dateFr(r.created_at, { day: "numeric", month: "long", year: "numeric" })} à {timeFr(r.created_at)}</dd></div>
+            <div><dt>Contribution</dt><dd>{fmt(r.amount)}</dd></div>
             <div><dt>Frais de service</dt><dd>{fmt(r.fee || 0)}</dd></div>
             <div><dt>Total débité</dt><dd>{fmt(r.amount + (r.fee || 0))}</dd></div>
             <div><dt>Opérateur</dt><dd>{opLabel(r.operator)}</dd></div>
             <div><dt>Affiché comme</dt><dd>{r.anonymous ? "Anonyme" : r.contributor}</dd></div>
           </dl>
+          <p className="note"><span className="test-badge">Mode test</span> Paiement simulé, sans argent réel.</p>
         </div>
-        <p className="note">Une confirmation a été ajoutée à tes notifications.</p>
-        <LinkButton variant="ghost" className="block" to="/app">Retour au tableau de bord</LinkButton>
+        <div className="btn-row no-print">
+          <Button variant="ghost" onClick={() => window.print()}>Imprimer ou enregistrer en PDF</Button>
+          <LinkButton to="/app">Retour au tableau de bord</LinkButton>
+        </div>
       </Card>
     </div>
   );

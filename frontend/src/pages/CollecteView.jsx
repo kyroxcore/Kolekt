@@ -99,12 +99,19 @@ function Transparency({ c, refEl }) {
   );
 }
 
-function AiPanel({ c }) {
+export function AiSource({ ai }) {
+  return ai ? (
+    <span className="ai-source on">Rédigé par l'IA (Claude) à partir des chiffres réels</span>
+  ) : (
+    <span className="ai-source">Texte automatique : l'IA n'est pas connectée, le texte suit un modèle à partir des chiffres réels</span>
+  );
+}
+
+function AiPanel({ c, onRemind, canRemind }) {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [q, setQ] = useState("");
   const [answer, setAnswer] = useState(null);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(null);
   const load = async () => {
     setLoading(true);
     try {
@@ -115,25 +122,34 @@ function AiPanel({ c }) {
   };
   useEffect(() => { load(); }, [c.stats.collected, c.stats.paid_out]); // eslint-disable-line react-hooks/exhaustive-deps
   const ask = async (question) => {
-    setQ(question);
-    setAsking(true);
+    setAsking(question);
     try {
-      setAnswer(await api(`/collectes/${c.id}/ai/ask`, { method: "POST", body: { question } }));
+      setAnswer({ question, ...(await api(`/collectes/${c.id}/ai/ask`, { method: "POST", body: { question } })) });
     } finally {
-      setAsking(false);
+      setAsking(null);
     }
   };
   return (
-    <AiNote title="Résumé de la caisse" loading={loading} onRefresh={load}>
-      <p>{summary?.text}</p>
-      <form className="ai-ask" onSubmit={(e) => { e.preventDefault(); q.trim() && ask(q); }}>
-        <input placeholder="Pose une question : combien reste-t-il ?" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button disabled={asking}>{asking ? "…" : "Demander"}</button>
-      </form>
-      <div className="chips">
-        {["Combien reste-t-il ?", "Qui n'a pas payé ?"].map((s) => <button key={s} type="button" className="chip sm" onClick={() => ask(s)}>{s}</button>)}
+    <AiNote title="Assistant" loading={loading} onRefresh={load}>
+      <div>
+        <h4 className="ai-label">Résumé de la trésorerie</h4>
+        <p>{summary?.text}</p>
+        {summary && <AiSource ai={summary.ai} />}
       </div>
-      {answer && <p className="ai-answer">{answer.text}</p>}
+      {canRemind && (
+        <Button variant="ghost" className="block" onClick={onRemind}>Rédiger un rappel pour ceux qui n'ont pas payé</Button>
+      )}
+      <div className="chips">
+        {["Combien reste-t-il ?", "Qui n'a pas payé ?"].map((q) => (
+          <button key={q} type="button" className="chip sm" disabled={!!asking} onClick={() => ask(q)}>{asking === q ? "…" : q}</button>
+        ))}
+      </div>
+      {answer && (
+        <div className="ai-answer">
+          <p>{answer.text}</p>
+          <AiSource ai={answer.ai} />
+        </div>
+      )}
     </AiNote>
   );
 }
@@ -179,8 +195,9 @@ function RemindModal({ c, open, onClose }) {
           <Segmented small value={tone} onChange={(t) => { setTone(t); gen(t); }}
             options={[{ value: "amical", label: "Amical" }, { value: "formel", label: "Formel" }, { value: "pressant mais poli", label: "Pressant" }]} />
         </Field>
-        <AiNote title="Message rédigé par l'IA" loading={loading} onRefresh={() => gen()}>
+        <AiNote title="Message de rappel" loading={loading} onRefresh={() => gen()}>
           <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
+          {data && <AiSource ai={data.ai} />}
         </AiNote>
         {data && (
           <p className="note">
@@ -219,7 +236,7 @@ function AddVendorModal({ c, open, onClose, onDone }) {
       <div className="stack">
         <p className="note">La liste des destinataires est verrouillée : ce nouveau prestataire devra être approuvé par {c.required_approvals} validateurs.</p>
         <Field label="Poste"><input value={v.service} onChange={(e) => setV({ ...v, service: e.target.value })} /></Field>
-        <Field label="Montant réservé"><div className="money-input"><input inputMode="numeric" value={v.budget} onChange={(e) => setV({ ...v, budget: e.target.value.replace(/\D/g, "") })} /><span>F</span></div></Field>
+        <Field label="Montant réservé"><div className="money-input"><input inputMode="numeric" value={v.budget} onChange={(e) => setV({ ...v, budget: e.target.value.replace(/\D/g, "") })} /><span>FCFA</span></div></Field>
         <Field label="Opérateur"><OperatorPicker value={v.operator} onChange={(operator) => setV({ ...v, operator, holder_name: "" })} /></Field>
         <Field label="Numéro"><div className="vendor-edit-phone"><input value={phoneFr(v.phone)} onChange={(e) => setV({ ...v, phone: e.target.value, holder_name: "" })} /><Button variant="soft" type="button" onClick={lookup}>Vérifier</Button></div></Field>
         {v.holder_name && <div className="holder ok">Titulaire : <b>{v.holder_name}</b></div>}
@@ -292,6 +309,7 @@ export default function CollecteView() {
   const [modal, setModal] = useState(null);
   const [pinVendor, setPinVendor] = useState(null);
   const boardRef = useRef(null);
+  const vendorsRef = useRef(null);
   if (error) return <div className="page"><ErrorBox error={error} /></div>;
   if (!c) return <Loader />;
 
@@ -321,6 +339,7 @@ export default function CollecteView() {
           {isOrg ? "Tu organises cette collecte" : role === "validator" ? "Tu participes et tu valides les paiements" : "Tu participes à cette collecte"}
         </div>
         <h1>{c.title}</h1>
+        {c.description && <p className="hero-desc">{c.description}</p>}
         <div className="hero-sub">{c.event_type}, {c.mode === "simple" ? "mode simple" : "mode événement"}. {closed ? "Collecte clôturée." : `${capFirst(daysLeftLabel(c.stats.days_left))}.`}</div>
 
         <div className="hero-money">
@@ -332,13 +351,28 @@ export default function CollecteView() {
           <span><b>{c.stats.payers}</b> {c.stats.payers > 1 ? "ont payé" : "a payé"} sur {c.stats.expected} attendus</span>
           <span><b>{progress} %</b> de l'objectif</span>
         </div>
-        {isOrg && (
-          <div className="hero-kpis">
-            <Stat label="Versé aux prestataires" value={<CountUp value={c.stats.paid_out} format={short} />} />
-            <Stat label="Disponible" value={<CountUp value={c.stats.available} format={short} />} />
-          </div>
-        )}
       </header>
+
+      {isOrg && (
+        <section className="org-board" aria-label="Tableau de bord organisateur">
+          <dl className="org-kpis">
+            <div><dt>Total collecté</dt><dd>{fmt(c.stats.collected)}</dd></div>
+            <div><dt>Objectif</dt><dd>{fmt(c.goal)}</dd></div>
+            <div><dt>Montant restant</dt><dd>{fmt(c.stats.remaining)}</dd></div>
+            <div><dt>Contributeurs</dt><dd>{c.stats.payers} <small>sur {c.stats.expected}</small></dd></div>
+            <div><dt>Prestataires</dt><dd>{c.vendors.length} <small>{c.vendors.filter((v) => v.state === "paid").length} payé{c.vendors.filter((v) => v.state === "paid").length > 1 ? "s" : ""}</small></dd></div>
+            <div className={pending.length ? "is-alert" : ""}><dt>Paiements en attente</dt><dd>{pending.length}</dd></div>
+          </dl>
+          {!closed && (
+            <div className="org-actions">
+              <LinkButton to={`/collectes/${c.id}/payer-prestataire`}>Demander un paiement</LinkButton>
+              <Button variant="ghost" onClick={() => vendorsRef.current?.scrollIntoView({ behavior: "smooth" })}>Gérer les prestataires</Button>
+              <Button variant="ghost" onClick={() => boardRef.current?.scrollIntoView({ behavior: "smooth" })}>Voir les contributions</Button>
+              <LinkButton variant="ghost" to="/nouvelle">Nouvelle collecte</LinkButton>
+            </div>
+          )}
+        </section>
+      )}
 
       {closed && (
         <Link to={`/collectes/${c.id}/cloture`} className="banner">
@@ -383,7 +417,7 @@ export default function CollecteView() {
             </Card>
           )}
 
-          <Card>
+          <Card ref={vendorsRef}>
             <div className="card-head">
               <h3>Budget par prestataire</h3>
               {isOrg && !closed && <button className="link-btn" onClick={() => setModal("vendor")}>+ Bénéficiaire</button>}
@@ -391,8 +425,7 @@ export default function CollecteView() {
             <VendorList c={c} organizer={isOrg && !closed} onApprove={role === "validator" ? approveVendor : null} />
             {isOrg && !closed && (
               <div className="btn-row">
-                <LinkButton variant="plum" to={`/collectes/${c.id}/payer-prestataire`}>Payer un prestataire</LinkButton>
-                <Button variant="ghost" onClick={() => setModal("remind")}>Relancer</Button>
+                <Button variant="ghost" onClick={() => setModal("remind")}>Relancer les retardataires</Button>
               </div>
             )}
             {isOrg && !closed && (
@@ -404,7 +437,7 @@ export default function CollecteView() {
         </div>
 
         <aside className="col-side">
-          <AiPanel c={c} />
+          <AiPanel c={c} canRemind={isOrg && !closed} onRemind={() => setModal("remind")} />
           <Card className="people">
             <h3>Membres ({c.members.length})</h3>
             <ul>

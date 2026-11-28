@@ -1,3 +1,4 @@
+import { AiSource } from "./CollecteView";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { api, download } from "../api";
@@ -76,9 +77,9 @@ export default function Closing() {
       <PageHead title="Bilan de la collecte" back={`/collectes/${id}`} />
       <Card>
         <div className="stats-row">
-          <Stat label="Collecté" value={short(c.stats.collected)} tone="plum" />
-          <Stat label="Payé" value={short(c.stats.paid_out)} tone="mint" />
-          <Stat label="Surplus" value={short(surplus)} tone="coral" />
+          <Stat label="Collecté" value={fmt(c.stats.collected)} tone="plum" />
+          <Stat label="Payé" value={fmt(c.stats.paid_out)} tone="mint" />
+          <Stat label="Surplus" value={fmt(surplus)} tone="coral" />
         </div>
         <ul className="ledger">
           {paidVendors.length === 0 && <li className="muted">Aucun prestataire payé.</li>}
@@ -91,8 +92,9 @@ export default function Closing() {
           ))}
         </ul>
       </Card>
-      <AiNote title="Résumé IA">
+      <AiNote title="Résumé de la trésorerie">
         <p>{summary?.text || "…"}</p>
+        {summary && <AiSource ai={summary.ai} />}
         {closed && surplus > 0 && !c.surplus_action && <p><b>Surplus {fmt(surplus)} — que faire ?</b></p>}
       </AiNote>
 
@@ -118,7 +120,7 @@ export default function Closing() {
             <h2>Merci à tous</h2>
             <p className="muted">Collecte clôturée et archivée le {dateFr(c.closed_at)}. Tout est payé et tracé.</p>
             {isOrg && (
-              <AiNote title="Remerciement (IA)" loading={loadingAi} onRefresh={genThanks}>
+              <AiNote title="Message de remerciement" loading={loadingAi} onRefresh={genThanks}>
                 <textarea rows={3} value={thanks} onChange={(e) => setThanks(e.target.value)} />
               </AiNote>
             )}

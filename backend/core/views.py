@@ -148,7 +148,7 @@ def create_collecte(request):
                                               "Un membre ne peut pas être payé comme prestataire."})
     with transaction.atomic():
         c = Collecte.objects.create(
-            title=d["title"], event_type=d["event_type"], goal=d["goal"], deadline=d["deadline"], mode=d["mode"],
+            title=d["title"], description=d.get("description", ""), event_type=d["event_type"], goal=d["goal"], deadline=d["deadline"], mode=d["mode"],
             share_type=d["share_type"], share_amount=d.get("share_amount"), expected_participants=d.get("expected_participants"),
             required_approvals=d["required_approvals"], organizer=user,
         )
@@ -179,8 +179,8 @@ def collecte(request, pk):
 def public_collecte(request, slug):
     c = get_object_or_404(Collecte, slug=slug)
     return Response({
-        "id": c.id, "slug": c.slug, "title": c.title, "event_type": c.event_type, "goal": c.goal,
-        "collected": c.collected, "deadline": c.deadline, "status": c.status, "organizer": c.organizer.full_name,
+        "id": c.id, "slug": c.slug, "title": c.title, "description": c.description, "event_type": c.event_type, "goal": c.goal,
+        "collected": c.collected, "contributors": c.contributions.filter(status="success").values("user").distinct().count(), "deadline": c.deadline, "status": c.status, "organizer": c.organizer.full_name,
         "participants": c.memberships.count(), "share_amount": c.share_amount, "share_type": c.share_type,
         "role": c.role_of(request.user),
     })
@@ -217,10 +217,11 @@ def contribute(request, pk):
         raise ValidationError({"phone": "Numéro invalide."})
     amount = _int(request.data.get("amount"), "amount")
     if amount < 100:
-        raise ValidationError({"amount": "Montant minimum : 100 F."})
+        raise ValidationError({"amount": "Montant minimum : 100 FCFA."})
     if amount > settings.MAX_CONTRIBUTION:
         raise ValidationError({"amount": f"Montant maximum par paiement : {ai.fmt(settings.MAX_CONTRIBUTION)}."})
-    contrib = services.record_contribution(c, request.user, amount, op, phone, bool(request.data.get("anonymous")))
+    key = str(request.data.get("idempotency_key") or "")[:64] or None
+    contrib = services.record_contribution(c, request.user, amount, op, phone, bool(request.data.get("anonymous")), key)
     return Response(ContributionSerializer(contrib, context={"request": request}).data, status=201)
 
 

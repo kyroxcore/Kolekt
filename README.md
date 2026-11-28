@@ -115,6 +115,7 @@ Ouvre http://localhost:5173. Vite redirige `/api` vers Django.
 
 ## Ce qui est simulé
 
+- **Assistant** : sans clé, chaque texte affiche « Texte automatique : l'IA n'est pas connectée » ; avec la clé, « Rédigé par l'IA (Claude) ». Voir aussi `docs/BILAN-MVP.md`.
 - **Paiement mobile money** : `backend/core/payments.py` contient une passerelle *sandbox* (aucun vrai argent).
   Un numéro qui se termine par `13` simule un refus. Pour FedaPay/KkiaPay, ajouter une classe avec les mêmes méthodes
   (`collect`, `transfer`, `lookup_holder`).

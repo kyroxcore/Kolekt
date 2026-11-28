@@ -7,6 +7,28 @@ import { PAYOUT_STATE } from "./CollecteView";
 
 const DECISION = { approve: { label: "Approuvé", tone: "mint", dot: "ok" }, reject: { label: "Refusé", tone: "coral", dot: "no" } };
 
+/* Historique de la demande, reconstitué à partir des dates enregistrées par le serveur. */
+function History({ p }) {
+  const rows = [
+    { at: p.created_at, label: `Demande créée par ${p.requested_by.full_name}`, dot: "wait" },
+    ...p.validations.filter((v) => v.at).map((v) => ({
+      at: v.at, label: `${v.validator.full_name} ${v.decision === "approve" ? "approuve (code PIN vérifié)" : "refuse"}`, dot: v.decision === "approve" ? "ok" : "no",
+    })),
+    p.executed_at && { at: p.executed_at, label: p.mode === "manual" ? "Paiement enregistré hors appli" : "Transfert envoyé (mode test)", dot: "ok" },
+    p.confirmed_at && { at: p.confirmed_at, label: "Réception confirmée par le prestataire", dot: "ok" },
+  ].filter(Boolean).sort((a, b) => new Date(a.at) - new Date(b.at));
+  return (
+    <section>
+      <h3 className="small-title">Historique</h3>
+      <ol className="timeline">
+        {rows.map((r, i) => (
+          <li key={i}><span className={`dot ${r.dot}`} /><span className="grow"><b>{r.label}</b><small>{dateFr(r.at, { day: "numeric", month: "short" })} à {timeFr(r.at)}</small></span></li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export default function Validation() {
   const { pid } = useParams();
   const toast = useToast();
@@ -49,9 +71,9 @@ export default function Validation() {
           </div>
           {p.mode === "transfer" ? (
             <>
-              <p className="muted">Le prestataire a reçu un SMS.</p>
+              <p className="muted"><span className="test-badge">Mode test</span> Transfert simulé : aucun argent réel n'a été envoyé. Le SMS au prestataire est simulé lui aussi.</p>
               {p.status === "confirmed" ? (
-                <div className="status-pill ok">✓ Réception confirmée par le prestataire</div>
+                <div className="status-pill ok">Réception confirmée par le prestataire</div>
               ) : (
                 <div className="status-pill wait"><span className="spin dark sm" /> En attente : confirmation du prestataire</div>
               )}
@@ -64,6 +86,7 @@ export default function Validation() {
           ) : (
             p.proof_url && <a className="link-btn" href={p.proof_url} target="_blank" rel="noreferrer">Voir le justificatif</a>
           )}
+          <History p={p} />
           <Link to={`/collectes/${p.collecte.id}`} className="btn btn-ghost block">Retour à la collecte</Link>
         </Card>
       </div>
@@ -76,13 +99,20 @@ export default function Validation() {
         <div className="valbox">
           <Tag tone="plum">{p.vendor.service}</Tag>
           <div className="money-xl dark">{fmt(p.amount)}</div>
-          <div className="muted">vers {opLabel(p.operator)} {phoneFr(p.vendor.phone)}, <b>{p.vendor.holder_name}</b></div>
-          <div className="muted">{p.collecte.title}, demandé par {p.requested_by.full_name}{p.reason ? ` : « ${p.reason} »` : ""}</div>
-          <div className="muted">{p.mode === "transfer" ? "Transfert direct" : "Payé hors appli (justificatif joint)"}</div>
+        </div>
+        <dl className="kv">
+          <div><dt>Prestataire</dt><dd>{p.vendor.service}, {p.vendor.holder_name}</dd></div>
+          <div><dt>Compte</dt><dd>{opLabel(p.operator)} {phoneFr(p.vendor.phone)}</dd></div>
+          <div><dt>Motif</dt><dd>{p.reason || "Paiement du poste prévu au budget"}</dd></div>
+          <div><dt>Collecte</dt><dd>{p.collecte.title}</dd></div>
+          <div><dt>Demandé par</dt><dd>{p.requested_by.full_name}</dd></div>
+          <div><dt>Mode</dt><dd>{p.mode === "transfer" ? "Transfert direct (mode test)" : "Payé hors appli, justificatif joint"}</dd></div>
+        </dl>
+        <div>
           {p.proof_url && <a className="link-btn" href={p.proof_url} target="_blank" rel="noreferrer">Voir le justificatif</a>}
         </div>
         <div className="approvals-head">
-          <b>Validations ({p.approvals.required} requises)</b>
+          <b>Validations : {p.approvals.required} personnes différentes requises</b>
           <span className="approvals-count">{p.approvals.count}/{p.approvals.required}</span>
         </div>
         <div className="meter meter-mint"><i style={{ width: `${Math.min(100, (100 * p.approvals.count) / p.approvals.required)}%` }} /></div>
@@ -107,6 +137,7 @@ export default function Validation() {
         )}
         {p.status === "pending" && !p.can_decide && <p className="note center">En attente des autres validateurs… la page se met à jour toute seule.</p>}
         {p.status === "rejected" && <Tag tone={PAYOUT_STATE.rejected.tone}>Refusée par les validateurs</Tag>}
+        <History p={p} />
       </Card>
       <PinDialog open={askPin} onClose={() => setAskPin(false)} onConfirm={approveWithPin}
         summary={`${fmt(p.amount)} pour ${p.vendor.service} (${p.vendor.holder_name}).`} />

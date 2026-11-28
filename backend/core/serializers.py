@@ -113,6 +113,7 @@ class MemberInputSerializer(serializers.Serializer):
 
 class CollecteCreateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=150)
+    description = serializers.CharField(max_length=600, required=False, allow_blank=True, default="")
     event_type = serializers.CharField(max_length=60)
     goal = serializers.IntegerField(min_value=1000)
     deadline = serializers.DateField()
@@ -256,6 +257,7 @@ def collecte_detail(c, request):
     is_validator = role == "validator"
     return {
         **CollecteListSerializer(c, context=ctx).data,
+        "description": c.description,
         "share_type": c.share_type,
         "expected_participants": c.expected_participants,
         "required_approvals": c.required_approvals,
@@ -265,7 +267,7 @@ def collecte_detail(c, request):
         "share_url": share_url(c),
         "stats": {
             "collected": c.collected, "paid_out": c.paid_out, "available": c.available, "reserved": c.reserved,
-            "payers": len(paid_by_user), "expected": expected,
+            "payers": len(paid_by_user), "expected": expected, "remaining": max(c.goal - c.collected, 0),
             "days_left": (c.deadline - timezone.localdate()).days,
             "budget_total": sum(v["budget"] for v in vendors if v["approved"]),
         },

@@ -3,8 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { Logo } from "../components/Layout";
-import { Button, ErrorBox, LinkButton, Loader, Ring, useApi } from "../components/ui";
-import { daysLeftLabel, fmt, pct } from "../utils";
+import Weave from "../components/Weave";
+import { Button, ErrorBox, LinkButton, Loader, useApi } from "../components/ui";
+import { capFirst, dateFr, daysLeftLabel, fmt, pct } from "../utils";
 
 export default function Join() {
   const { slug } = useParams();
@@ -29,30 +30,38 @@ export default function Join() {
   return (
     <div className="public">
       <Link to="/"><Logo /></Link>
-      <div className="public-card">
+      <div className="public-card collecte-page">
         <div className="kicker">{c.event_type} organisé par {c.organizer}</div>
         <h1>{c.title}</h1>
-        <div className="public-progress">
-          <Ring value={pct(c.collected, c.goal)} size={110} stroke={11} />
-          <div>
-            <div className="money-lg">{fmt(c.collected)}</div>
-            <div className="muted">réunis sur {fmt(c.goal)}</div>
-            <div className="muted">{c.participants} participants, {daysLeftLabel(days)}</div>
-          </div>
+        {c.description && <p className="collecte-desc">{c.description}</p>}
+        <div className="collecte-money">
+          <span className="money-xl dark">{fmt(c.collected)}</span>
+          <span className="muted">collectés sur un objectif de <b className="ink">{fmt(c.goal)}</b></span>
         </div>
+        <Weave value={c.collected} goal={c.goal} size="md" />
+        <dl className="collecte-facts">
+          <div><dt>Progression</dt><dd>{pct(c.collected, c.goal)} %</dd></div>
+          <div><dt>Contributeurs</dt><dd>{c.contributors}</dd></div>
+          <div><dt>Date limite</dt><dd>{dateFr(c.deadline, { day: "numeric", month: "long" })}</dd></div>
+        </dl>
+        <p className="note">{capFirst(daysLeftLabel(days))}. Paiement par mobile money (mode test).</p>
         {c.share_amount && <p className="note">Part {c.share_type === "fixed" ? "fixe" : "suggérée"} : <b>{fmt(c.share_amount)}</b></p>}
         <ErrorBox error={err} />
         {c.status !== "open" ? (
           <p className="note">Cette collecte est clôturée.</p>
         ) : !user ? (
           <>
-            <LinkButton to={`/inscription?next=/c/${slug}`} className="block">Créer un compte pour participer</LinkButton>
+            <LinkButton to={`/inscription?next=/c/${slug}`} className="block">Contribuer</LinkButton>
+            <p className="note center">Un compte est créé en 30 secondes avec ton numéro de téléphone.</p>
             <LinkButton to={`/connexion?next=/c/${slug}`} variant="ghost" className="block">J'ai déjà un compte</LinkButton>
           </>
         ) : c.role ? (
-          <LinkButton to={`/collectes/${c.id}`} className="block">Ouvrir la collecte</LinkButton>
+          <>
+            <LinkButton to={`/collectes/${c.id}/payer`} className="block">Contribuer</LinkButton>
+            <LinkButton to={`/collectes/${c.id}`} variant="ghost" className="block">Voir le détail de la collecte</LinkButton>
+          </>
         ) : (
-          <Button loading={joining} className="block" onClick={join}>Rejoindre et payer ma part</Button>
+          <Button loading={joining} className="block" onClick={join}>Contribuer</Button>
         )}
       </div>
     </div>

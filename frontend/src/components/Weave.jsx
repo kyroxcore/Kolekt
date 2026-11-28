@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
   est proportionnelle au montant versé sur l'objectif. Les couleurs alternent
   comme les bandes d'un pagne tissé. La partie vide montre ce qu'il reste à réunir.
 */
-const THREADS = ["var(--curcuma)", "var(--bissap)", "var(--leaf)", "var(--sky)"];
+const THREADS = ["var(--curcuma)", "#4fa585", "#9cc5b5", "#e7c27f"];
 
 export default function Weave({ parts, value, goal, light = false, size = "lg", label }) {
   const list = parts ?? (value ? [{ amount: value }] : []);

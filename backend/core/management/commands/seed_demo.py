@@ -59,8 +59,8 @@ class Command(BaseCommand):
         chantal, brigitte, felix = u["Chantal A."], u["Tante Brigitte"], u["Tonton Félix"]
         others = [u[p[0]] for p in PEOPLE[3:]]
 
-        def make(title, etype, goal, organizer, members, deadline, mode="event", share=None, vendors=(), validators=(), expected=None):
-            c = Collecte.objects.create(title=title, event_type=etype, goal=goal, deadline=deadline, mode=mode,
+        def make(title, etype, goal, organizer, members, deadline, mode="event", share=None, vendors=(), validators=(), expected=None, description=""):
+            c = Collecte.objects.create(title=title, description=description, event_type=etype, goal=goal, deadline=deadline, mode=mode,
                                         share_type="suggested", share_amount=share, organizer=organizer,
                                         expected_participants=expected)
             Membership.objects.create(collecte=c, user=organizer, role="organizer")
@@ -80,6 +80,8 @@ class Command(BaseCommand):
         mariage = make(
             "Mariage de Chantal", "Mariage", 500_000, chantal, [brigitte, felix, *others], today + timedelta(days=6),
             share=25_000, expected=40, validators=[brigitte, felix],
+            description="Chantal et Romuald se marient le samedi 5 décembre à Cotonou. Chacun participe pour la salle, "
+                        "le traiteur et la décoration ; l'argent va directement aux prestataires après l'accord de Tante Brigitte et Tonton Félix.",
             vendors=[("Salle de fête", "HOUNKPATIN Rose", "MOOV", "+2290197000000", 200_000),
                      ("Traiteur", "AGBO Jean", "MTN", "+2290166112244", 150_000),
                      ("Décoration", "DOSSOU Marc", "MTN", "+2290169000000", 80_000)],

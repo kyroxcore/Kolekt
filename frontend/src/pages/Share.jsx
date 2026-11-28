@@ -19,7 +19,7 @@ export default function Share() {
       <PageHead kicker="Collecte créée" title="Maintenant, invite tes proches" tone="mint" />
       <Card className="share-card">
         <div className="qr-frame">
-          <QRCodeSVG value={link} size={196} fgColor="#22306B" bgColor="transparent" level="M" />
+          <QRCodeSVG value={link} size={196} fgColor="#173C35" bgColor="transparent" level="M" />
         </div>
         <p className="muted">Scanne ou partage le lien</p>
         <button className="share-link" onClick={copy} title="Copier">
