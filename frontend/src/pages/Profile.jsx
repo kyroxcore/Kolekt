@@ -123,13 +123,6 @@ export function Settings() {
       <PageHead title="Réglages" />
       <Card className="settings">
         <label className="setting-row">
-          <span>Langue</span>
-          <select value={user.language} onChange={(e) => patch({ language: e.target.value }, "Langue enregistrée")}>
-            <option value="fr">Français</option>
-            <option value="fon">Fongbè (bientôt)</option>
-          </select>
-        </label>
-        <label className="setting-row">
           <span>Notifications</span>
           <span className="switch">
             <input type="checkbox" checked={user.notifications_enabled}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import {
-  AiNote, Avatar, Button, Card, ErrorBox, Field, LinkButton, Loader, Meter, Modal, OperatorPicker, RoleTag,
+  AiNote, Avatar, Button, Card, ErrorBox, Field, LinkButton, Loader, Meter, Modal, OperatorPicker, PinDialog, RoleTag,
   Segmented, Stat, Tag, useApi, useToast,
 } from "../components/ui";
 import Weave from "../components/Weave";
@@ -14,7 +14,7 @@ export const VENDOR_STATE = {
   ready: { label: "Prêt à payer", tone: "sun" },
   validating: { label: "En validation", tone: "plum" },
   waiting: { label: "En attente", tone: "neutral" },
-  unapproved: { label: "À approuver", tone: "coral" },
+  unapproved: { label: "À vérifier", tone: "coral" },
 };
 export const PAYOUT_STATE = {
   pending: { label: "En validation", tone: "sun" },
@@ -290,6 +290,7 @@ export default function CollecteView() {
   const toast = useToast();
   const { data: c, error, reload } = useApi(`/collectes/${id}`, { poll: 5000 });
   const [modal, setModal] = useState(null);
+  const [pinVendor, setPinVendor] = useState(null);
   const boardRef = useRef(null);
   if (error) return <div className="page"><ErrorBox error={error} /></div>;
   if (!c) return <Loader />;
@@ -299,14 +300,11 @@ export default function CollecteView() {
   const closed = c.status === "closed";
   const progress = pct(c.stats.collected, c.goal);
   const pending = c.payouts.filter((p) => p.status === "pending");
-  const approveVendor = async (vid) => {
-    try {
-      await api(`/vendors/${vid}/approve`, { method: "POST" });
-      toast("Bénéficiaire approuvé");
-      reload();
-    } catch (e) {
-      toast(e.message, "err");
-    }
+  const approveVendor = async (pin) => {
+    await api(`/vendors/${pinVendor.id}/approve`, { method: "POST", body: { pin } });
+    setPinVendor(null);
+    toast("Bénéficiaire approuvé");
+    reload();
   };
 
   return (
@@ -378,8 +376,8 @@ export default function CollecteView() {
               ))}
               {c.vendors.filter((v) => v.state === "unapproved" && !v.i_approved).map((v) => (
                 <div key={v.id} className="approve-item">
-                  <span><b>Nouveau bénéficiaire : {v.service}</b><small>{v.holder_name}, {opLabel(v.operator)} {phoneFr(v.phone)}, {fmt(v.budget)}</small></span>
-                  <Button variant="primary" className="sm" onClick={() => approveVendor(v.id)}>Approuver</Button>
+                  <span><b>Bénéficiaire à vérifier : {v.service}</b><small>{v.holder_name}, {opLabel(v.operator)} {phoneFr(v.phone)}, {fmt(v.budget)}</small></span>
+                  <Button variant="primary" className="sm" onClick={() => setPinVendor(v)}>Vérifier</Button>
                 </div>
               ))}
             </Card>
@@ -418,7 +416,7 @@ export default function CollecteView() {
                 </li>
               ))}
             </ul>
-            <p className="note">Retrait = {c.required_approvals} validations sur {c.members.filter((m) => m.role === "validator").length}.</p>
+            <p className="note">Chaque paiement demande {c.required_approvals} validations avec code PIN, parmi {c.members.filter((m) => m.role === "validator").length} validateurs.</p>
           </Card>
         </aside>
       </div>
@@ -426,6 +424,8 @@ export default function CollecteView() {
       <RemindModal c={c} open={modal === "remind"} onClose={() => setModal(null)} />
       <AddVendorModal c={c} open={modal === "vendor"} onClose={() => setModal(null)} onDone={reload} />
       <SignalModal c={c} open={modal === "signal"} onClose={() => setModal(null)} />
+      <PinDialog open={!!pinVendor} onClose={() => setPinVendor(null)} onConfirm={approveVendor} title="Vérifier ce bénéficiaire"
+        summary={pinVendor ? `${pinVendor.service} : le compte ${opLabel(pinVendor.operator)} ${phoneFr(pinVendor.phone)} appartient à ${pinVendor.holder_name}. Approuve seulement si c'est bien le vrai prestataire.` : ""} />
     </div>
   );
 }

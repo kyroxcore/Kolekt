@@ -30,3 +30,7 @@ export const phoneFr = (p) => {
 };
 
 export const capFirst = (t = "") => t.charAt(0).toUpperCase() + t.slice(1);
+
+// Frais de service Kolekt : 1 % payé par le participant en plus de sa part (même règle que SERVICE_FEE_PERCENT côté serveur).
+export const SERVICE_FEE_PERCENT = 1;
+export const serviceFee = (amount) => Math.ceil((Number(amount) || 0) * SERVICE_FEE_PERCENT / 100);

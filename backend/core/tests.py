@@ -13,6 +13,9 @@ class FlowTests(APITestCase):
         self.v1 = mk("Brigitte", "+2290166000001")
         self.v2 = mk("Félix", "+2290166000002")
         self.member = mk("Koffi", "+2290166000003")
+        for u in (self.v1, self.v2):
+            u.set_pin("1234")
+            u.save()
         self.c = Collecte.objects.create(title="Mariage", event_type="Mariage", goal=500_000,
                                          deadline=timezone.localdate() + timedelta(days=5), organizer=self.org)
         Membership.objects.create(collecte=self.c, user=self.org, role="organizer")
@@ -47,10 +50,10 @@ class FlowTests(APITestCase):
         # L'organisateur ne peut pas approuver
         self.assertEqual(self.client.post(f"/api/payouts/{p['id']}/decide", {"decision": "approve"}, format="json").status_code, 403)
         self.as_(self.v1)
-        r = self.client.post(f"/api/payouts/{p['id']}/decide", {"decision": "approve"}, format="json").json()
+        r = self.client.post(f"/api/payouts/{p['id']}/decide", {"decision": "approve", "pin": "1234"}, format="json").json()
         self.assertEqual(r["status"], "pending")
         self.as_(self.v2)
-        r = self.client.post(f"/api/payouts/{p['id']}/decide", {"decision": "approve"}, format="json").json()
+        r = self.client.post(f"/api/payouts/{p['id']}/decide", {"decision": "approve", "pin": "1234"}, format="json").json()
         self.assertEqual(r["status"], "transferred")
 
     def test_cannot_withdraw_more_than_available(self):
@@ -71,3 +74,46 @@ class FlowTests(APITestCase):
             log.save()
         with self.assertRaises(PermissionError):
             log.delete()
+
+    def test_approval_requires_pin_and_locks_after_5_failures(self):
+        self.pay(self.member, 120_000)
+        self.as_(self.org)
+        p = self.client.post(f"/api/collectes/{self.c.id}/payouts", {"vendor_id": self.vendor.id}).json()
+        self.as_(self.v1)
+        url = f"/api/payouts/{p['id']}/decide"
+        self.assertEqual(self.client.post(url, {"decision": "approve"}, format="json").status_code, 400)
+        for _ in range(4):
+            self.client.post(url, {"decision": "approve", "pin": "0000"}, format="json")
+        # Le bon code est refusé pendant le blocage, et le blocage est tracé dans l'audit.
+        r = self.client.post(url, {"decision": "approve", "pin": "1234"}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("Réessaie", r.json()["pin"])
+        self.assertTrue(AuditLog.objects.filter(action="pin_locked").exists())
+
+    def test_initial_vendors_need_validator_approval(self):
+        self.as_(self.org)
+        r = self.client.post("/api/collectes", {
+            "title": "Baptême", "event_type": "Baptême", "goal": 100_000,
+            "deadline": str(timezone.localdate() + timedelta(days=5)), "mode": "event", "share_type": "free",
+            "required_approvals": 2,
+            "vendors": [{"service": "Traiteur", "holder_name": "CHANTAL", "operator": "MTN", "phone": "0166000000", "budget": 50_000}],
+            "members": [{"user_id": self.v1.id, "role": "validator"}, {"user_id": self.v2.id, "role": "validator"}],
+        }, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        vendor = Vendor.objects.get(collecte_id=r.json()["id"])
+        self.assertFalse(vendor.approved)
+        # L'organisateur ne peut pas approuver son propre bénéficiaire.
+        self.assertEqual(self.client.post(f"/api/vendors/{vendor.id}/approve", {}, format="json").status_code, 403)
+        for v in (self.v1, self.v2):
+            self.as_(v)
+            self.assertEqual(self.client.post(f"/api/vendors/{vendor.id}/approve", {"pin": "1234"}, format="json").status_code, 200)
+        vendor.refresh_from_db()
+        self.assertTrue(vendor.approved)
+
+    def test_service_fee_and_failed_payment_traced(self):
+        r = self.pay(self.member, 25_000).json()
+        self.assertEqual(r["fee"], 250)
+        self.as_(self.org)
+        self.assertEqual(self.client.get(f"/api/collectes/{self.c.id}").json()["stats"]["collected"], 25_000)
+        self.assertEqual(self.pay(self.member, 5_000, phone="0166000013").status_code, 400)
+        self.assertTrue(AuditLog.objects.filter(action="contribution_failed").exists())

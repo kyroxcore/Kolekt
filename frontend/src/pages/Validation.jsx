@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
-import { Avatar, Button, Card, ErrorBox, Loader, PageHead, Tag, useApi, useToast } from "../components/ui";
+import { Avatar, Button, Card, ErrorBox, Loader, PageHead, PinDialog, Tag, useApi, useToast } from "../components/ui";
 import { dateFr, fmt, opLabel, timeFr, phoneFr } from "../utils";
 import { PAYOUT_STATE } from "./CollecteView";
 
@@ -12,9 +12,15 @@ export default function Validation() {
   const toast = useToast();
   const { data: p, error, reload, setData } = useApi(`/payouts/${pid}`, { poll: 4000 });
   const [busy, setBusy] = useState(null);
+  const [askPin, setAskPin] = useState(false);
   if (error) return <ErrorBox error={error} />;
   if (!p) return <Loader />;
 
+  const approveWithPin = async (pin) => {
+    setData(await api(`/payouts/${pid}/decide`, { method: "POST", body: { decision: "approve", pin } }));
+    setAskPin(false);
+    toast("Approbation enregistrée");
+  };
   const decide = async (decision) => {
     setBusy(decision);
     try {
@@ -96,12 +102,14 @@ export default function Validation() {
         {p.status === "pending" && p.can_decide && (
           <div className="btn-row">
             <Button variant="ghost" loading={busy === "reject"} onClick={() => decide("reject")}>Refuser</Button>
-            <Button loading={busy === "approve"} onClick={() => decide("approve")}>Approuver</Button>
+            <Button onClick={() => setAskPin(true)}>Approuver</Button>
           </div>
         )}
         {p.status === "pending" && !p.can_decide && <p className="note center">En attente des autres validateurs… la page se met à jour toute seule.</p>}
         {p.status === "rejected" && <Tag tone={PAYOUT_STATE.rejected.tone}>Refusée par les validateurs</Tag>}
       </Card>
+      <PinDialog open={askPin} onClose={() => setAskPin(false)} onConfirm={approveWithPin}
+        summary={`${fmt(p.amount)} pour ${p.vendor.service} (${p.vendor.holder_name}).`} />
     </div>
   );
 }

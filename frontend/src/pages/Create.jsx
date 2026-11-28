@@ -224,7 +224,7 @@ export default function Create() {
             ))}
             <button type="button" className="add-dashed" onClick={() => setVendors([...vendors, emptyVendor()])}>+ Ajouter un prestataire</button>
           </div>
-          <p className="note lock-note">Destinataires verrouillés : seuls ces prestataires pourront recevoir l'argent. En ajouter un plus tard exigera l'accord des validateurs.</p>
+          <p className="note lock-note">Destinataires verrouillés : seuls ces prestataires pourront recevoir l'argent, et chacun devra d'abord être vérifié par tes validateurs avec leur code PIN. Toi, tu ne peux pas les approuver.</p>
         </>
       )}
 

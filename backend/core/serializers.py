@@ -203,7 +203,7 @@ class ContributionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Contribution
-        fields = ["id", "contributor", "amount", "operator", "status", "reference", "created_at", "anonymous", "collecte_title"]
+        fields = ["id", "contributor", "amount", "fee", "operator", "status", "reference", "created_at", "anonymous", "collecte_title"]
 
     def get_contributor(self, c):
         req = self.context.get("request")

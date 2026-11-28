@@ -398,7 +398,7 @@ input[type="file"] { padding: 10px; background: var(--ground); }
 .vendor-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--mute); }
 .vendor-foot .link-btn { font-size: 13.5px; }
 .vendor .meter { grid-column: 1 / -1; margin: 4px 0; }
-.vendor.state-unapproved .vendor-name::after { content: " (en attente d'accord)"; font-weight: 500; color: var(--bissap); font-size: 13px; }
+
 
 .board-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .live { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--leaf); }
@@ -621,3 +621,13 @@ input[type="file"] { padding: 10px; background: var(--ground); }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .weave i { transform: none; }
 }
+
+/* Code PIN */
+.pin-form { display: flex; flex-direction: column; gap: 14px; }
+.pin-input { font-size: 34px; font-weight: 800; font-stretch: 125%; letter-spacing: 0.5em; text-align: center; padding: 14px 0 14px 0.5em; -webkit-text-security: disc; }
+/* Frais de service */
+.fee-lines { display: flex; flex-direction: column; border-top: 1px solid var(--line-soft); }
+.fee-lines > div { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--line-soft); font-size: 14.5px; }
+.fee-lines dt { color: var(--mute); }
+.fee-lines dd { margin: 0; font-weight: 600; }
+.fee-lines .total dt, .fee-lines .total dd { color: var(--ink); font-weight: 800; }

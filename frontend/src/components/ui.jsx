@@ -250,3 +250,46 @@ export function useApi(path, { poll } = {}) {
   }, [load, poll]);
   return { data, error, loading, reload: load, setData };
 }
+
+/* ---------- Code PIN : exigé avant chaque approbation ---------- */
+export function PinDialog({ open, title = "Confirme avec ton code PIN", summary, onClose, onConfirm }) {
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const input = useRef(null);
+  useEffect(() => {
+    if (open) {
+      setPin("");
+      setError(null);
+      setTimeout(() => input.current?.focus(), 30);
+    }
+  }, [open]);
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await onConfirm(pin);
+    } catch (err) {
+      setError(err.data?.pin || err.message);
+      setPin("");
+      input.current?.focus();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title={title}>
+      <form className="pin-form" onSubmit={submit}>
+        {summary && <p className="muted">{summary}</p>}
+        <input
+          ref={input} className="pin-input" inputMode="numeric" autoComplete="one-time-code" maxLength={4}
+          aria-label="Code PIN à 4 chiffres" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+        />
+        {error && <div className="error-box">{error}</div>}
+        <Button type="submit" loading={busy} disabled={pin.length !== 4}>Approuver</Button>
+        <p className="note">Même avec ton téléphone, personne ne peut valider sans ce code. Après 5 codes faux, la validation est bloquée 15 minutes.</p>
+      </form>
+    </Modal>
+  );
+}

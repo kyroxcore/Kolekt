@@ -42,6 +42,8 @@ class User(AbstractUser):
     language = models.CharField(max_length=5, default="fr")
     notifications_enabled = models.BooleanField(default=True)
     pin_hash = models.CharField(max_length=128, blank=True)
+    pin_failures = models.PositiveSmallIntegerField(default=0)
+    pin_locked_until = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD = "phone"
     REQUIRED_FIELDS = []
@@ -174,6 +176,7 @@ class Contribution(models.Model):
     collecte = models.ForeignKey(Collecte, on_delete=models.PROTECT, related_name="contributions")
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="contributions")
     amount = models.PositiveIntegerField()
+    fee = models.PositiveIntegerField(default=0)  # frais de service payés en plus de la part
     operator = models.CharField(max_length=10, choices=OPERATORS)
     phone = models.CharField(max_length=20)
     anonymous = models.BooleanField(default=False)

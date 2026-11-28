@@ -32,6 +32,9 @@ PEOPLE = [
 ]
 
 
+DEMO_PIN = "1234"
+
+
 class Command(BaseCommand):
     help = "Charge les données de démonstration"
 
@@ -50,6 +53,8 @@ class Command(BaseCommand):
         for name, phone, email, op, num in PEOPLE:
             u[name] = User.objects.create_user(phone=phone, password=PASSWORD, full_name=name, email=email,
                                                momo_operator=op, momo_number=num, default_operator=op)
+            u[name].set_pin(DEMO_PIN)
+            u[name].save(update_fields=["pin_hash"])
         User.objects.create_superuser(phone="+2290100000000", password="admin1234", full_name="Admin Kolekt")
         chantal, brigitte, felix = u["Chantal A."], u["Tante Brigitte"], u["Tonton Félix"]
         others = [u[p[0]] for p in PEOPLE[3:]]
@@ -62,7 +67,10 @@ class Command(BaseCommand):
             for m in members:
                 Membership.objects.get_or_create(collecte=c, user=m, defaults={"role": "validator" if m in validators else "member"})
             for i, (svc, holder, op, phone, budget) in enumerate(vendors):
-                Vendor.objects.create(collecte=c, service=svc, holder_name=holder, operator=op, phone=phone, budget=budget, position=i)
+                v = Vendor.objects.create(collecte=c, service=svc, holder_name=holder, operator=op, phone=phone, budget=budget, position=i)
+                # Les validateurs ont vérifié chaque bénéficiaire avant tout paiement.
+                for val in validators:
+                    services.approve_vendor(v, val)
             return c
 
         def pay(c, user, amount, anonymous=False):
@@ -121,5 +129,5 @@ class Command(BaseCommand):
             Collecte.objects.filter(pk=c.pk).update(closed_at=timezone.now() - timedelta(days=days))
 
         self.stdout.write(self.style.SUCCESS(
-            "Démo chargée. Connexion : +229 01 66 00 00 00 / demo1234 (Chantal) · admin : +229 01 00 00 00 00 / admin1234"
+            "Démo chargée. Connexion : +229 01 66 00 00 00 / demo1234 (Chantal), code PIN 1234 pour tous. Admin : +229 01 00 00 00 00 / admin1234"
         ))

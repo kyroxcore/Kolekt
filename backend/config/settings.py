@@ -105,6 +105,7 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
 # Agrégateur mobile money. Seul "sandbox" (simulation, sans vrai argent) est fourni ;
 # brancher FedaPay/KkiaPay = implémenter une nouvelle classe dans core/payments.py.
+SERVICE_FEE_PERCENT = float(os.getenv("SERVICE_FEE_PERCENT", "1"))
 PAYMENT_PROVIDER = os.getenv("PAYMENT_PROVIDER", "sandbox")
 
 # Assistant IA : si ANTHROPIC_API_KEY est vide, des textes générés par règles sont utilisés.

@@ -49,7 +49,7 @@ npm run dev
 
 Ouvre http://localhost:5173. Vite redirige `/api` vers Django.
 
-### Comptes de démo (mot de passe `demo1234`)
+### Comptes de démo (mot de passe `demo1234`, code PIN `1234`)
 
 | Compte | Téléphone | Rôle dans la démo |
 |---|---|---|
@@ -93,7 +93,12 @@ Ouvre http://localhost:5173. Vite redirige `/api` vers Django.
 - Compte unique : on devient organisateur en créant une collecte ; rôle par collecte (organisateur / validateur / membre).
 - Aucun retrait par une seule personne : l'organisateur demande, *N* validateurs (2 ou 3) approuvent ; l'organisateur
   ne peut pas être validateur. Un refus rend l'approbation impossible → demande refusée.
-- Destinataires verrouillés : les prestataires sont fixés à la création ; en ajouter un ensuite exige l'accord des validateurs.
+- Destinataires verrouillés : chaque prestataire, y compris ceux saisis à la création, doit être approuvé par les validateurs
+  (l'organisateur ne peut pas approuver ses propres bénéficiaires). Aucun paiement vers un prestataire non approuvé.
+- Code PIN personnel exigé pour toute approbation (paiement ou bénéficiaire). Après 5 codes faux : blocage de 15 minutes,
+  tracé dans le journal d'audit.
+- Frais de service de 1 % (`SERVICE_FEE_PERCENT`), payés par le participant en plus de sa part et affichés avant le paiement ;
+  seule la part entre dans la caisse.
 - Nom du titulaire du compte affiché avant validation (vérification du numéro).
 - Montant ≤ reste à payer du poste et ≤ caisse disponible (moins les demandes en cours).
 - Journal d'audit non modifiable (modification et suppression bloquées dans le modèle et l'admin Django).
@@ -108,7 +113,7 @@ Ouvre http://localhost:5173. Vite redirige `/api` vers Django.
 - **IA** : sans `ANTHROPIC_API_KEY`, des textes générés par règles sont utilisés ; avec la clé, Claude rédige relances,
   résumés, remerciements et réponses à partir des chiffres réels. Le budget suggéré vient de modèles par type d'événement.
 - **Contacts** : « Ajouter depuis mes contacts » cherche parmi les comptes inscrits ; les autres rejoignent via le lien/QR.
-- **Langue** : le français est complet ; le fongbè est proposé dans les réglages mais pas encore traduit.
+- **Langue** : l'application est en français. Le fongbè est prévu (vision), il n'apparaît pas encore dans l'interface.
 
 ## Tests
 

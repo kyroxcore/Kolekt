@@ -140,7 +140,7 @@ def create_collecte(request):
     )
     Membership.objects.create(collecte=c, user=user, role="organizer")
     for i, v in enumerate(d["vendors"]):
-        Vendor.objects.create(collecte=c, position=i, approved=True, **{**v, "phone": normalize_phone(v["phone"])})
+        Vendor.objects.create(collecte=c, position=i, approved=False, **{**v, "phone": normalize_phone(v["phone"])})
     for m in d["members"]:
         u = User.objects.filter(pk=m["user_id"]).first()
         if u:
@@ -148,6 +148,9 @@ def create_collecte(request):
     AuditLog.log("create", f"Collecte créée · {c.title}", user, c, c.goal)
     others = [m.user for m in c.memberships.exclude(user=user).select_related("user")]
     services.notify(others, "invite", "Nouvelle collecte", f"{user.full_name} t'a ajouté à « {c.title} ».", c)
+    if c.vendors.exists():
+        services.notify(list(c.validators()), "validation", "Prestataires à vérifier",
+                        f"Vérifie les bénéficiaires de « {c.title} » avant tout paiement.", c)
     return Response(collecte_detail(c, request), status=201)
 
 
@@ -219,6 +222,8 @@ def add_vendor(request, pk):
 @api_view(["POST"])
 def approve_vendor(request, pk):
     v = get_object_or_404(Vendor, pk=pk)
+    if v.collecte.validators().filter(pk=request.user.pk).exists():
+        services.verify_pin(request.user, request.data.get("pin"), v.collecte)
     services.approve_vendor(v, request.user)
     return Response({"approved": v.approved})
 
@@ -273,6 +278,8 @@ def decide(request, pk):
     decision = request.data.get("decision")
     if decision not in ("approve", "reject"):
         raise ValidationError({"decision": "approve ou reject"})
+    if decision == "approve" and p.collecte.validators().filter(pk=request.user.pk).exists():
+        services.verify_pin(request.user, request.data.get("pin"), p.collecte)
     services.decide_payout(p, request.user, decision, request.data.get("comment", ""))
     p.refresh_from_db()
     return Response(payout_data(p, request))

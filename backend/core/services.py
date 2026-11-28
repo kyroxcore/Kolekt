@@ -1,4 +1,8 @@
 """Logique métier : financement des postes, validations multiples, transferts."""
+import math
+from datetime import timedelta
+
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -12,6 +16,45 @@ def notify(users, kind, title, body="", collecte=None):
     Notification.objects.bulk_create(
         [Notification(user=u, kind=kind, title=title, body=body, collecte=collecte) for u in users if u.notifications_enabled]
     )
+
+
+PIN_MAX_FAILURES = 5
+PIN_LOCK_MINUTES = 15
+
+
+def service_fee(amount):
+    """Frais de service Kolekt, payés par le participant en plus de sa part (arrondis au franc supérieur)."""
+    return math.ceil(amount * settings.SERVICE_FEE_PERCENT / 100)
+
+
+def verify_pin(user, pin, collecte=None):
+    """Exige le code PIN personnel avant une validation. Après 5 erreurs, blocage de 15 minutes.
+
+    Appelée hors transaction pour que le compteur d'erreurs et l'audit soient conservés même si l'action échoue.
+    """
+    now = timezone.now()
+    if not user.pin_hash:
+        raise ValidationError({"pin": "Définis d'abord ton code PIN dans Réglages."})
+    if user.pin_locked_until and user.pin_locked_until > now:
+        minutes = math.ceil((user.pin_locked_until - now).total_seconds() / 60)
+        raise ValidationError({"pin": f"Trop de codes faux. Réessaie dans {minutes} min."})
+    if user.check_pin(str(pin or "")):
+        if user.pin_failures:
+            user.pin_failures = 0
+            user.pin_locked_until = None
+            user.save(update_fields=["pin_failures", "pin_locked_until"])
+        return
+    user.pin_failures += 1
+    if user.pin_failures >= PIN_MAX_FAILURES:
+        user.pin_failures = 0
+        user.pin_locked_until = now + timedelta(minutes=PIN_LOCK_MINUTES)
+        user.save(update_fields=["pin_failures", "pin_locked_until"])
+        AuditLog.log("pin_locked", f"Code PIN bloqué 15 min · {user.full_name}", user, collecte, level="no")
+        raise ValidationError({"pin": f"5 codes faux : validation bloquée pendant {PIN_LOCK_MINUTES} minutes."})
+    user.save(update_fields=["pin_failures"])
+    AuditLog.log("pin_failed", f"Code PIN incorrect · {user.full_name}", user, collecte, level="no")
+    left = PIN_MAX_FAILURES - user.pin_failures
+    raise ValidationError({"pin": f"Code incorrect. Il te reste {left} essai{'s' if left > 1 else ''}."})
 
 
 def member_users(collecte):
@@ -45,29 +88,33 @@ def vendor_funding(collecte):
     return rows
 
 
-@transaction.atomic
 def record_contribution(collecte, user, amount, operator, phone, anonymous):
     if collecte.status != "open":
         raise ValidationError("Cette collecte est clôturée.")
     if collecte.share_type == "fixed" and collecte.share_amount and amount != collecte.share_amount:
         raise ValidationError(f"La part est fixée à {fmt(collecte.share_amount)}.")
+    fee = service_fee(amount)
     Membership.objects.get_or_create(collecte=collecte, user=user, defaults={"role": "member"})
-    before = collecte.collected
-    c = Contribution.objects.create(collecte=collecte, user=user, amount=amount, operator=operator, phone=phone, anonymous=anonymous)
-    result = get_gateway().collect(amount=amount, operator=operator, phone=phone, description=collecte.title)
-    c.status = "success" if result["ok"] else "failed"
-    c.provider_ref = result["ref"]
-    c.save()
+    c = Contribution.objects.create(collecte=collecte, user=user, amount=amount, fee=fee, operator=operator, phone=phone, anonymous=anonymous)
+    # Le participant est débité de sa part + les frais ; seule la part entre dans la caisse.
+    result = get_gateway().collect(amount=amount + fee, operator=operator, phone=phone, description=collecte.title)
     who = "Anonyme" if anonymous else user.full_name
     if not result["ok"]:
+        # Hors transaction : l'échec reste dans la base et dans le journal d'audit.
+        c.status, c.provider_ref = "failed", result["ref"]
+        c.save()
         AuditLog.log("contribution_failed", f"Échec contribution {fmt(amount)} ({who})", user, collecte, amount, "no")
         raise ValidationError(result["message"])
-    AuditLog.log("contribution", f"Contribution {fmt(amount)} · {who}", user, collecte, amount)
-    notify([user], "receipt", f"Reçu #{c.reference}", f"{fmt(amount)} reçus pour « {collecte.title} ». Merci !", collecte)
-    notify([collecte.organizer], "payment", "Paiement reçu", f"{who} a versé {fmt(amount)}.", collecte)
-    if before < collecte.goal <= collecte.collected:
-        notify(member_users(collecte), "goal", "Objectif atteint 🎉", f"« {collecte.title} » a atteint {fmt(collecte.goal)}.", collecte)
-        AuditLog.log("goal_reached", "Objectif atteint", None, collecte, collecte.goal)
+    with transaction.atomic():
+        before = collecte.collected
+        c.status, c.provider_ref = "success", result["ref"]
+        c.save()
+        AuditLog.log("contribution", f"Contribution {fmt(amount)} · {who}", user, collecte, amount)
+        notify([user], "receipt", f"Reçu #{c.reference}", f"{fmt(amount)} reçus pour « {collecte.title} » (+ {fmt(fee)} de frais). Merci !", collecte)
+        notify([collecte.organizer], "payment", "Paiement reçu", f"{who} a versé {fmt(amount)}.", collecte)
+        if before < collecte.goal <= collecte.collected:
+            notify(member_users(collecte), "goal", "Objectif atteint", f"« {collecte.title} » a atteint {fmt(collecte.goal)}.", collecte)
+            AuditLog.log("goal_reached", "Objectif atteint", None, collecte, collecte.goal)
     return c
 
 
@@ -158,8 +205,9 @@ def confirm_by_vendor(payout):
 def approve_vendor(vendor, user):
     collecte = vendor.collecte
     if not collecte.validators().filter(pk=user.pk).exists():
-        raise PermissionDenied("Seuls les validateurs approuvent un nouveau bénéficiaire.")
+        raise PermissionDenied("Seuls les validateurs approuvent un bénéficiaire.")
     vendor.approvals.add(user)
+    AuditLog.log("vendor_approval", f"{user.full_name} approuve le bénéficiaire {vendor.service} ({vendor.holder_name})", user, collecte)
     if vendor.approvals.count() >= collecte.required_approvals and not vendor.approved:
         vendor.approved = True
         vendor.save()

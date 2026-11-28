@@ -4,7 +4,7 @@ import { api } from "../api";
 import { useAuth } from "../auth";
 import { CelebrationScene, WaitingScene } from "../components/Illustrations";
 import { Button, Card, ErrorBox, Field, LinkButton, Loader, OperatorPicker, PageHead, Segmented, useApi } from "../components/ui";
-import { dateFr, fmt, opLabel } from "../utils";
+import { SERVICE_FEE_PERCENT, dateFr, fmt, opLabel, serviceFee } from "../utils";
 
 export default function Pay() {
   const { id } = useParams();
@@ -51,7 +51,7 @@ export default function Pay() {
           <WaitingScene className="wait-illu" />
           <h2>Regarde ton téléphone</h2>
           <p className="muted">
-            Une demande de {fmt(form.amount)} a été envoyée au {opLabel(form.operator)} {form.phone}. Valide-la avec ton code mobile money.
+            Une demande de {fmt(Number(form.amount) + serviceFee(form.amount))} a été envoyée au {opLabel(form.operator)} {form.phone}. Valide-la avec ton code mobile money.
           </p>
           <span className="spin dark" />
         </Card>
@@ -93,8 +93,13 @@ export default function Pay() {
             <Segmented value={form.anonymous ? "anon" : "name"} onChange={(v) => setForm({ ...form, anonymous: v === "anon" })}
               options={[{ value: "name", label: "Oui" }, { value: "anon", label: "Anonyme" }]} />
           </Field>
+          <dl className="fee-lines" aria-live="polite">
+            <div><dt>Ta part pour la caisse</dt><dd>{fmt(form.amount || 0)}</dd></div>
+            <div><dt>Frais de service ({SERVICE_FEE_PERCENT} %)</dt><dd>{fmt(serviceFee(form.amount))}</dd></div>
+            <div className="total"><dt>Total débité</dt><dd>{fmt(Number(form.amount || 0) + serviceFee(form.amount))}</dd></div>
+          </dl>
           <ErrorBox error={error} />
-          <Button type="submit" disabled={!Number(form.amount)}>Payer {fmt(form.amount)}</Button>
+          <Button type="submit" disabled={!Number(form.amount)}>Payer {fmt(Number(form.amount || 0) + serviceFee(form.amount))}</Button>
           <p className="note center">Mode test : un numéro se terminant par 13 simule un refus.</p>
         </Card>
       </form>
@@ -120,6 +125,8 @@ export function Receipt() {
             {r.collecte_title}, le {dateFr(r.created_at, { day: "2-digit", month: "2-digit" })}
           </div>
           <dl className="kv small">
+            <div><dt>Frais de service</dt><dd>{fmt(r.fee || 0)}</dd></div>
+            <div><dt>Total débité</dt><dd>{fmt(r.amount + (r.fee || 0))}</dd></div>
             <div><dt>Opérateur</dt><dd>{opLabel(r.operator)}</dd></div>
             <div><dt>Affiché comme</dt><dd>{r.anonymous ? "Anonyme" : r.contributor}</dd></div>
           </dl>
