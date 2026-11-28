@@ -83,7 +83,7 @@ function Row({ label, value, onClick, danger }) {
 }
 
 export function Settings() {
-  const { user, setUser, signOut } = useAuth();
+  const { user, setUser } = useAuth();
   const toast = useToast();
   const nav = useNavigate();
   const [modal, setModal] = useState(null);
@@ -146,7 +146,6 @@ export function Settings() {
         </label>
         <Row label="Aide & support" value="" onClick={() => setModal("help")} />
       </Card>
-      <Button variant="danger-ghost" className="block" onClick={async () => { await signOut(); nav("/"); }}>Se déconnecter</Button>
 
       <Modal open={modal === "pin"} onClose={() => setModal(null)} title="Code de sécurité" footer={<Button onClick={savePin}>Enregistrer</Button>}>
         <div className="stack">
