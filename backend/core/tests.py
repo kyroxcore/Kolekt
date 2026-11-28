@@ -96,7 +96,7 @@ class FlowTests(APITestCase):
             "title": "Baptême", "event_type": "Baptême", "goal": 100_000,
             "deadline": str(timezone.localdate() + timedelta(days=5)), "mode": "event", "share_type": "free",
             "required_approvals": 2,
-            "vendors": [{"service": "Traiteur", "holder_name": "CHANTAL", "operator": "MTN", "phone": "0166000000", "budget": 50_000}],
+            "vendors": [{"service": "Traiteur", "holder_name": "AGBO Jean", "operator": "MTN", "phone": "0166554433", "budget": 50_000}],
             "members": [{"user_id": self.v1.id, "role": "validator"}, {"user_id": self.v2.id, "role": "validator"}],
         }, format="json")
         self.assertEqual(r.status_code, 201, r.content)
@@ -117,3 +117,49 @@ class FlowTests(APITestCase):
         self.assertEqual(self.client.get(f"/api/collectes/{self.c.id}").json()["stats"]["collected"], 25_000)
         self.assertEqual(self.pay(self.member, 5_000, phone="0166000013").status_code, 400)
         self.assertTrue(AuditLog.objects.filter(action="contribution_failed").exists())
+
+
+class FraudTests(FlowTests):
+    """Reprend le même jeu de données que FlowTests."""
+    def test_member_cannot_be_vendor_at_creation(self):
+        self.as_(self.org)
+        body = {
+            "title": "Fête", "event_type": "Anniversaire", "goal": 100_000,
+            "deadline": str(timezone.localdate() + timedelta(days=5)), "mode": "event", "share_type": "free",
+            "vendors": [{"service": "Traiteur", "holder_name": "X", "operator": "MTN", "phone": "+229 01 66 00 00 01", "budget": 50_000}],
+            "members": [{"user_id": self.v1.id, "role": "validator"}, {"user_id": self.v2.id, "role": "validator"}],
+        }
+        r = self.client.post("/api/collectes", body, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("membre", str(r.json()))
+        # Le propre numéro de l'organisateur, même écrit autrement, est refusé.
+        body["vendors"][0]["phone"] = "66000000"
+        self.assertEqual(self.client.post("/api/collectes", body, format="json").status_code, 400)
+        self.assertTrue(AuditLog.objects.filter(action="fraud_blocked").exists())
+
+    def test_member_cannot_be_added_as_vendor(self):
+        self.as_(self.org)
+        r = self.client.post(f"/api/collectes/{self.c.id}/vendors",
+                             {"service": "DJ", "holder_name": "Koffi", "operator": "MTN", "phone": "0166000003", "budget": 10_000}, format="json")
+        self.assertEqual(r.status_code, 400)
+
+    def test_payout_blocked_if_vendor_number_joins(self):
+        self.pay(self.member, 120_000)
+        intruder = User.objects.create_user(phone="+2290166112233", password="x" * 10, full_name="Intrus")
+        self.as_(intruder)
+        self.client.post(f"/api/join/{self.c.slug}")
+        self.assertTrue(AuditLog.objects.filter(action="fraud_alert").exists())
+        self.as_(self.org)
+        r = self.client.post(f"/api/collectes/{self.c.id}/payouts", {"vendor_id": self.vendor.id})
+        self.assertEqual(r.status_code, 400)
+
+    def test_proof_must_be_image_or_pdf(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.pay(self.member, 120_000)
+        self.as_(self.org)
+        bad = SimpleUploadedFile("x.html", b"<script>alert(1)</script>", content_type="image/png")
+        r = self.client.post(f"/api/collectes/{self.c.id}/payouts", {"vendor_id": self.vendor.id, "mode": "manual", "proof": bad})
+        self.assertEqual(r.status_code, 400)
+
+    def test_contribution_ceiling(self):
+        self.assertEqual(self.pay(self.member, 50_000_000).status_code, 400)

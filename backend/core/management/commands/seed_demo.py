@@ -81,7 +81,7 @@ class Command(BaseCommand):
             "Mariage de Chantal", "Mariage", 500_000, chantal, [brigitte, felix, *others], today + timedelta(days=6),
             share=25_000, expected=40, validators=[brigitte, felix],
             vendors=[("Salle de fête", "HOUNKPATIN Rose", "MOOV", "+2290197000000", 200_000),
-                     ("Traiteur", "AGBO Jean", "MTN", "+2290166000000", 150_000),
+                     ("Traiteur", "AGBO Jean", "MTN", "+2290166112244", 150_000),
                      ("Décoration", "DOSSOU Marc", "MTN", "+2290169000000", 80_000)],
         )
         for who, amt in [(brigitte, 50_000), (felix, 50_000), (others[0], 25_000), (others[2], 25_000), (others[3], 50_000),

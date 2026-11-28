@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
+from . import security
 from .ai import fmt
 from .models import AuditLog, Collecte, Contribution, Membership, Notification, Payout, Validation
 from .payments import get_gateway
@@ -126,6 +127,8 @@ def request_payout(collecte, user, vendor, amount, operator, mode, reason="", pr
         raise ValidationError("Collecte clôturée.")
     if vendor.collecte_id != collecte.id or not vendor.approved:
         raise ValidationError("Ce prestataire n'est pas un destinataire validé de la collecte.")
+    # Contrôle au dernier moment : un membre a pu rejoindre depuis avec le numéro du prestataire.
+    security.assert_not_member_vendor(collecte, vendor.phone, user, where="paiement")
     if collecte.payouts.filter(vendor=vendor, status="pending").exists():
         raise ValidationError("Une demande est déjà en cours pour ce prestataire.")
     remaining = vendor.budget - vendor.paid
@@ -206,6 +209,7 @@ def approve_vendor(vendor, user):
     collecte = vendor.collecte
     if not collecte.validators().filter(pk=user.pk).exists():
         raise PermissionDenied("Seuls les validateurs approuvent un bénéficiaire.")
+    security.assert_not_member_vendor(collecte, vendor.phone, user, where="approbation")
     vendor.approvals.add(user)
     AuditLog.log("vendor_approval", f"{user.full_name} approuve le bénéficiaire {vendor.service} ({vendor.holder_name})", user, collecte)
     if vendor.approvals.count() >= collecte.required_approvals and not vendor.approved:

@@ -101,6 +101,14 @@ Ouvre http://localhost:5173. Vite redirige `/api` vers Django.
   seule la part entre dans la caisse.
 - Nom du titulaire du compte affiché avant validation (vérification du numéro).
 - Montant ≤ reste à payer du poste et ≤ caisse disponible (moins les demandes en cours).
+- Anti-fraude : un membre (organisateur, validateur ou participant) ne peut jamais être prestataire. Le numéro est comparé
+  sur ses 8 derniers chiffres à la création, à l'ajout, à l'approbation et juste avant chaque paiement ; si un membre
+  rejoint avec le numéro d'un prestataire, les paiements vers ce numéro sont bloqués et l'organisateur et les validateurs
+  sont alertés. Chaque tentative bloquée est tracée dans l'audit.
+- Protection des comptes : limitation des tentatives de connexion (par IP et par compte), nouveau jeton à chaque connexion,
+  jetons qui expirent après 7 jours, limitation des opérations d'argent, plafond de 2 000 000 F par paiement.
+- Justificatifs : seulement JPG, PNG ou PDF (contenu vérifié), 5 Mo maximum, servis en téléchargement.
+- En production (`DJANGO_DEBUG=0`) : clé secrète obligatoire, cookies sécurisés, HSTS, en-têtes de sécurité (Django et nginx).
 - Journal d'audit non modifiable (modification et suppression bloquées dans le modèle et l'admin Django).
 - Reçu numérique et notifications (paiement reçu, objectif atteint, relance, validation demandée, remerciements).
 - Les clés (paiement, IA) restent dans `backend/.env`, jamais dans le navigateur.

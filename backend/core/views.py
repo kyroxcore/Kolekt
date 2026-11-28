@@ -6,12 +6,13 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.authtoken.models import Token
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 
-from . import ai, services
+from . import ai, security, services
+from django.conf import settings
 from .auth import normalize_phone
 from .models import OPERATORS, AuditLog, Collecte, Contribution, Membership, Notification, Payout, Report, User, Vendor
 from .payments import PaymentError, get_gateway
@@ -36,6 +37,7 @@ def _int(value, field):
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([security.RegisterThrottle])
 def register(request):
     s = RegisterSerializer(data=request.data)
     s.is_valid(raise_exception=True)
@@ -47,11 +49,14 @@ def register(request):
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([security.LoginThrottle, security.LoginAccountThrottle])
 def login(request):
     user = authenticate(request, username=request.data.get("identifier"), password=request.data.get("password"))
     if not user:
         return Response({"detail": "Identifiants incorrects."}, status=400)
-    token, _ = Token.objects.get_or_create(user=user)
+    # Nouveau jeton à chaque connexion : un ancien jeton volé ne sert plus.
+    Token.objects.filter(user=user).delete()
+    token = Token.objects.create(user=user)
     return Response({"token": token.key, "user": UserSerializer(user).data})
 
 
@@ -127,30 +132,39 @@ def collectes(request):
     return Response(CollecteListSerializer(qs, many=True, context={"request": request}).data)
 
 
-@transaction.atomic
 def create_collecte(request):
     s = CollecteCreateSerializer(data=request.data, context={"request": request})
     s.is_valid(raise_exception=True)
     d = s.validated_data
     user = request.user
-    c = Collecte.objects.create(
-        title=d["title"], event_type=d["event_type"], goal=d["goal"], deadline=d["deadline"], mode=d["mode"],
-        share_type=d["share_type"], share_amount=d.get("share_amount"), expected_participants=d.get("expected_participants"),
-        required_approvals=d["required_approvals"], organizer=user,
-    )
-    Membership.objects.create(collecte=c, user=user, role="organizer")
-    for i, v in enumerate(d["vendors"]):
-        Vendor.objects.create(collecte=c, position=i, approved=False, **{**v, "phone": normalize_phone(v["phone"])})
-    for m in d["members"]:
-        u = User.objects.filter(pk=m["user_id"]).first()
-        if u:
-            Membership.objects.get_or_create(collecte=c, user=u, defaults={"role": m["role"]})
-    AuditLog.log("create", f"Collecte créée · {c.title}", user, c, c.goal)
-    others = [m.user for m in c.memberships.exclude(user=user).select_related("user")]
-    services.notify(others, "invite", "Nouvelle collecte", f"{user.full_name} t'a ajouté à « {c.title} ».", c)
-    if c.vendors.exists():
-        services.notify(list(c.validators()), "validation", "Prestataires à vérifier",
-                        f"Vérifie les bénéficiaires de « {c.title} » avant tout paiement.", c)
+    security.assert_vendors_distinct(d["vendors"])
+    invited = list(User.objects.filter(pk__in=[m["user_id"] for m in d["members"]]))
+    for v in d["vendors"]:
+        # Ni l'organisateur ni un membre invité ne peut figurer parmi les bénéficiaires.
+        owner = next((u for u in [user, *invited] if security.phone_key(v["phone"]) in security.user_keys(u)), None)
+        if owner:
+            AuditLog.log("fraud_blocked", f"Création refusée : le prestataire {v['service']} utilise le numéro de {owner.full_name}", user, None, level="no")
+            raise ValidationError({"vendors": f"« {v['service']} » : ce numéro appartient à {'toi' if owner == user else owner.full_name}. "
+                                              "Un membre ne peut pas être payé comme prestataire."})
+    with transaction.atomic():
+        c = Collecte.objects.create(
+            title=d["title"], event_type=d["event_type"], goal=d["goal"], deadline=d["deadline"], mode=d["mode"],
+            share_type=d["share_type"], share_amount=d.get("share_amount"), expected_participants=d.get("expected_participants"),
+            required_approvals=d["required_approvals"], organizer=user,
+        )
+        Membership.objects.create(collecte=c, user=user, role="organizer")
+        for i, v in enumerate(d["vendors"]):
+            Vendor.objects.create(collecte=c, position=i, approved=False, **{**v, "phone": normalize_phone(v["phone"])})
+        for m in d["members"]:
+            u = User.objects.filter(pk=m["user_id"]).first()
+            if u:
+                Membership.objects.get_or_create(collecte=c, user=u, defaults={"role": m["role"]})
+        AuditLog.log("create", f"Collecte créée · {c.title}", user, c, c.goal)
+        others = [m.user for m in c.memberships.exclude(user=user).select_related("user")]
+        services.notify(others, "invite", "Nouvelle collecte", f"{user.full_name} t'a ajouté à « {c.title} ».", c)
+        if c.vendors.exists():
+            services.notify(list(c.validators()), "validation", "Prestataires à vérifier",
+                            f"Vérifie les bénéficiaires de « {c.title} » avant tout paiement.", c)
     return Response(collecte_detail(c, request), status=201)
 
 
@@ -180,10 +194,19 @@ def join(request, slug):
     _, created = Membership.objects.get_or_create(collecte=c, user=request.user, defaults={"role": "member"})
     if created:
         AuditLog.log("join", f"{request.user.full_name} a rejoint", request.user, c)
+        # Alerte si ce nouveau membre possède le numéro d'un prestataire : ce prestataire ne pourra plus être payé.
+        keys = security.user_keys(request.user)
+        for v in c.vendors.all():
+            if security.phone_key(v.phone) in keys:
+                AuditLog.log("fraud_alert", f"{request.user.full_name} a rejoint avec le numéro du prestataire {v.service} : paiements bloqués",
+                             request.user, c, level="no")
+                services.notify([c.organizer, *c.validators()], "alert", "Alerte de sécurité",
+                                f"{request.user.full_name} utilise le numéro du prestataire {v.service}. Les paiements vers ce numéro sont bloqués.", c)
     return Response({"id": c.id})
 
 
 @api_view(["POST"])
+@throttle_classes([security.MoneyThrottle])
 def contribute(request, pk):
     c = services.get_collecte_for(request.user, pk)
     op = request.data.get("operator")
@@ -195,6 +218,8 @@ def contribute(request, pk):
     amount = _int(request.data.get("amount"), "amount")
     if amount < 100:
         raise ValidationError({"amount": "Montant minimum : 100 F."})
+    if amount > settings.MAX_CONTRIBUTION:
+        raise ValidationError({"amount": f"Montant maximum par paiement : {ai.fmt(settings.MAX_CONTRIBUTION)}."})
     contrib = services.record_contribution(c, request.user, amount, op, phone, bool(request.data.get("anonymous")))
     return Response(ContributionSerializer(contrib, context={"request": request}).data, status=201)
 
@@ -206,12 +231,16 @@ def receipt(request, ref):
 
 
 @api_view(["POST"])
+@throttle_classes([security.MoneyThrottle])
 def add_vendor(request, pk):
     c = services.get_collecte_for(request.user, pk)
     if c.organizer_id != request.user.id:
         raise PermissionDenied("Seul l'organisateur ajoute un prestataire.")
     s = VendorInputSerializer(data=request.data)
     s.is_valid(raise_exception=True)
+    security.assert_not_member_vendor(c, s.validated_data["phone"], request.user, where="ajout")
+    if any(security.phone_key(x.phone) == security.phone_key(s.validated_data["phone"]) for x in c.vendors.all()):
+        raise ValidationError({"phone": "Ce numéro est déjà celui d'un autre prestataire."})
     v = Vendor.objects.create(collecte=c, position=c.vendors.count(), approved=False,
                               **{**s.validated_data, "phone": normalize_phone(s.validated_data["phone"])})
     AuditLog.log("vendor_add", f"Nouveau bénéficiaire proposé · {v.service}", request.user, c, v.budget, "wait")
@@ -220,16 +249,20 @@ def add_vendor(request, pk):
 
 
 @api_view(["POST"])
+@throttle_classes([security.MoneyThrottle])
 def approve_vendor(request, pk):
     v = get_object_or_404(Vendor, pk=pk)
     if v.collecte.validators().filter(pk=request.user.pk).exists():
         services.verify_pin(request.user, request.data.get("pin"), v.collecte)
+        security.assert_not_member_vendor(v.collecte, v.phone, request.user, where="approbation")
     services.approve_vendor(v, request.user)
     return Response({"approved": v.approved})
 
 
 @api_view(["POST"])
 def momo_lookup(request):
+    if security.phone_key(request.data.get("phone", "")) in security.user_keys(request.user):
+        raise ValidationError({"phone": "C'est ton propre numéro : tu ne peux pas être payé comme prestataire."})
     try:
         name = get_gateway().lookup_holder(operator=request.data.get("operator"), phone=request.data.get("phone", ""))
     except PaymentError as e:
@@ -238,6 +271,7 @@ def momo_lookup(request):
 
 
 @api_view(["POST"])
+@throttle_classes([security.MoneyThrottle])
 def create_payout(request, pk):
     c = services.get_collecte_for(request.user, pk)
     vendor = get_object_or_404(Vendor, pk=request.data.get("vendor_id"), collecte=c)
@@ -250,6 +284,9 @@ def create_payout(request, pk):
     if op not in OPS:
         raise ValidationError({"operator": "Opérateur invalide."})
     amount = _int(request.data.get("amount") or (vendor.budget - vendor.paid), "amount")
+    security.validate_proof(request.FILES.get("proof"))
+    # Vérifié ici, hors transaction, pour que la tentative bloquée reste dans le journal d'audit.
+    security.assert_not_member_vendor(c, vendor.phone, request.user, where="paiement")
     p = services.request_payout(c, request.user, vendor, amount, op, mode, request.data.get("reason", ""), request.FILES.get("proof"))
     return Response(PayoutSerializer(p, context={"request": request}).data, status=201)
 
@@ -273,6 +310,7 @@ def payout_data(p, request):
 
 
 @api_view(["POST"])
+@throttle_classes([security.MoneyThrottle])
 def decide(request, pk):
     p = get_object_or_404(Payout, pk=pk)
     decision = request.data.get("decision")

@@ -21,6 +21,7 @@ services:
     environment:
       POSTGRES_HOST: db
       DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-kolekt-demo-docker-a-changer-en-production}
       DJANGO_ALLOWED_HOSTS: "*"
       FRONTEND_URL: http://localhost:8080
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
