@@ -75,7 +75,7 @@ Le scénario du cahier des charges a été joué entièrement par l'API :
 9. Consulter le journal d'audit, qui ne peut pas être modifié.
 10. Générer une relance et un résumé.
 
-Les 25 tests automatiques passent.
+Les 33 tests automatiques passent.
 
 ## Ce qui utilise le sandbox (aucun argent réel)
 
