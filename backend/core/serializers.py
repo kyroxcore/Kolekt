@@ -255,6 +255,17 @@ def collecte_detail(c, request):
         })
     ctx = {"request": request}
     is_validator = role == "validator"
+    # Une ligne par participant : ses versements successifs sont additionnés.
+    # Les versements anonymes restent sur une ligne à part, pour ne pas révéler qui les a faits.
+    totals = {}
+    for k in c.contributions.filter(status="success").select_related("user"):
+        hidden = k.anonymous and k.user_id != user.id
+        row = totals.setdefault((k.user_id, hidden), {"amount": 0, "count": 0, "name": "Anonyme" if hidden else k.user.full_name})
+        row["amount"] += k.amount
+        row["count"] += 1
+    contributors = [
+        {"key": f"c{i}", **row} for i, row in enumerate(sorted(totals.values(), key=lambda r: -r["amount"]))
+    ]
     return {
         **CollecteListSerializer(c, context=ctx).data,
         "description": c.description,
@@ -274,6 +285,7 @@ def collecte_detail(c, request):
         "members": members,
         "vendors": vendors,
         "contributions": ContributionSerializer(c.contributions.filter(status="success").select_related("user")[:100], many=True, context=ctx).data,
+        "contributors": contributors,
         "payouts": PayoutSerializer(c.payouts.select_related("vendor", "requested_by"), many=True, context=ctx).data,
         "me": {
             "role": role, "is_validator": is_validator, "paid_total": paid_by_user.get(user.id, 0),

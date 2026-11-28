@@ -173,3 +173,19 @@ class IdempotencyTests(FlowTests):
         r2 = self.client.post(f"/api/collectes/{self.c.id}/contributions", body, format="json")
         self.assertEqual(r1.json()["reference"], r2.json()["reference"])
         self.assertEqual(self.c.contributions.count(), 1)
+
+
+class ContributorTotalsTests(FlowTests):
+    def test_one_line_per_person_and_anonymous_kept_apart(self):
+        self.pay(self.member, 10_000)
+        self.pay(self.member, 15_000)
+        self.as_(self.member)
+        self.client.post(f"/api/collectes/{self.c.id}/contributions",
+                         {"amount": 5_000, "operator": "MTN", "phone": "0166000003", "anonymous": True}, format="json")
+        self.as_(self.org)
+        rows = self.client.get(f"/api/collectes/{self.c.id}").json()["contributors"]
+        self.assertEqual([(r["name"], r["amount"], r["count"]) for r in rows], [("Koffi", 25_000, 2), ("Anonyme", 5_000, 1)])
+        # Le contributeur, lui, voit tout son cumul sur sa propre ligne.
+        self.as_(self.member)
+        rows = self.client.get(f"/api/collectes/{self.c.id}").json()["contributors"]
+        self.assertEqual([(r["name"], r["amount"]) for r in rows], [("Koffi", 30_000)])

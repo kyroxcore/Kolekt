@@ -27,7 +27,12 @@ export const PAYOUT_STATE = {
 function Transparency({ c, refEl }) {
   const [tab, setTab] = useState("contrib");
   const audit = useApi(tab === "audit" ? `/collectes/${c.id}/audit` : null);
+  const [q, setQ] = useState("");
   const unpaid = c.members.filter((m) => m.role !== "organizer" && m.paid_total === 0);
+  const norm = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const match = (name) => !q.trim() || norm(name).includes(norm(q.trim()));
+  const contributors = c.contributors || [];
+  const shown = contributors.filter((k) => match(k.name));
   return (
     <Card className="board" ref={refEl}>
       <div className="board-head">
@@ -35,26 +40,34 @@ function Transparency({ c, refEl }) {
         <span className="live"><i /> Mis à jour en direct</span>
       </div>
       <Segmented small value={tab} onChange={setTab} options={[
-        { value: "contrib", label: `Contributions (${c.contributions.length})` },
+        { value: "contrib", label: `Contributions (${contributors.length})` },
         { value: "members", label: `Qui manque (${unpaid.length})` },
         { value: "out", label: `Sorties (${c.payouts.length})` },
         { value: "audit", label: "Journal" },
       ]} />
+      {(tab === "contrib" || tab === "members") && (
+        <div className="board-tools">
+          <input type="search" className="mini-search" placeholder="Rechercher un participant" aria-label="Rechercher un participant"
+            value={q} onChange={(e) => setQ(e.target.value)} />
+          <span className="board-total">Total réuni <b>{fmt(c.stats.collected)}</b></span>
+        </div>
+      )}
       {tab === "contrib" && (
         <ul className="ledger">
-          {c.contributions.length === 0 && <li className="muted">Aucune contribution pour l'instant.</li>}
-          {c.contributions.map((k) => (
-            <li key={k.id}>
-              <Avatar name={k.contributor} size={30} />
-              <span className="grow"><b>{k.contributor}</b><small>{dateFr(k.created_at, { day: "2-digit", month: "short" })} à {timeFr(k.created_at)}, {opLabel(k.operator)}</small></span>
-              <b className="plus">+{fmt(k.amount)}</b>
+          {contributors.length === 0 && <li className="muted">Aucune contribution pour l'instant.</li>}
+          {contributors.length > 0 && shown.length === 0 && <li className="muted">Aucun participant ne correspond à « {q} ».</li>}
+          {shown.map((k) => (
+            <li key={k.key}>
+              <Avatar name={k.name} size={30} />
+              <span className="grow"><b>{k.name}</b>{k.count > 1 && <small>{k.count} versements</small>}</span>
+              <b className="plus">{fmt(k.amount)}</b>
             </li>
           ))}
         </ul>
       )}
       {tab === "members" && (
         <ul className="ledger">
-          {c.members.filter((m) => m.role !== "organizer").map((m) => (
+          {c.members.filter((m) => m.role !== "organizer" && match(m.full_name)).map((m) => (
             <li key={m.id}>
               <span className={`dot ${m.paid_total ? "ok" : "no"}`} />
               <span className="grow"><b>{m.full_name}</b><small>{m.role === "validator" ? "Validateur" : "Membre"}</small></span>
