@@ -33,7 +33,7 @@ export function Profile() {
 
   return (
     <div className="page narrow">
-      <PageHead kicker="Profil" title="Mes informations" />
+      <PageHead title="Mes informations" />
       <Card className="profile-card">
         <div className="profile-hero">
           <Avatar name={user.full_name} size={84} />
@@ -48,7 +48,7 @@ export function Profile() {
           <div><dt>E-mail</dt><dd>{user.email || <span className="muted">Non renseigné</span>}</dd></div>
           <div>
             <dt>Mon numéro Mobile Money</dt>
-            <dd>{user.momo_number ? `${opLabel(user.momo_operator)} · ${user.momo_number}` : <span className="muted">Non renseigné</span>}</dd>
+            <dd>{user.momo_number ? `${opLabel(user.momo_operator)}, ${user.momo_number}` : <span className="muted">Non renseigné</span>}</dd>
           </div>
         </dl>
         <Button variant="ghost" onClick={open}>Modifier le profil</Button>
@@ -120,7 +120,7 @@ export function Settings() {
 
   return (
     <div className="page narrow">
-      <PageHead kicker="Paramètres" title="Réglages" />
+      <PageHead title="Réglages" />
       <Card className="settings">
         <label className="setting-row">
           <span>Langue</span>

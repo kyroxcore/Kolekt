@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { dateFr, timeFr, phoneFr } from "../utils";
@@ -45,7 +45,7 @@ function Notifications({ open, onClose, data, reload }) {
               onClick={() => { if (n.collecte) { onClose(); nav(`/collectes/${n.collecte}`); } }}>
               <b>{n.title}</b>
               <span>{n.body}</span>
-              <small>{dateFr(n.created_at, { day: "2-digit", month: "short" })} · {timeFr(n.created_at)}</small>
+              <small>{dateFr(n.created_at, { day: "2-digit", month: "short" })} à {timeFr(n.created_at)}</small>
             </li>
           ))}
         </ul>
@@ -56,54 +56,50 @@ function Notifications({ open, onClose, data, reload }) {
 
 export default function Layout() {
   const { user } = useAuth();
-  const loc = useLocation();
   const [open, setOpen] = useState(false);
   const notif = useApi("/notifications", { poll: 15000 });
   const items = user?.is_staff ? [...NAV, { to: "/admin", label: "Supervision", icon: "shield" }] : NAV;
   const unread = notif.data?.unread || 0;
   return (
     <div className="shell">
-      <aside className="side">
-        <Logo light />
+      <header className="side">
+        <Link to="/app" aria-label="Accueil Kolekt"><Logo /></Link>
         <nav>
           {items.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? "on" : "")}>
               <Icon name={n.icon} className="nav-ic" />
-              {n.label}
+              <span className="lbl">{n.label}</span>
             </NavLink>
           ))}
         </nav>
-        <NavLink to="/nouvelle" className="side-cta">
-          + Nouvelle collecte
-        </NavLink>
-        <div className="side-user">
-          <Avatar name={user?.full_name} size={36} />
-          <div>
-            <b>{user?.full_name}</b>
-            <small>{phoneFr(user?.phone)}</small>
-          </div>
+        <div className="side-tools">
+          <NavLink to="/nouvelle" className="side-cta">
+            <Icon name="plus" size={16} /> Nouvelle collecte
+          </NavLink>
+          <button className="bell" onClick={() => setOpen(true)} aria-label="Notifications">
+            <Icon name="bell" size={19} />{unread > 0 && <span className="bell-n">{unread > 9 ? "9+" : unread}</span>}
+          </button>
+          <Link to="/profil" className="side-user" title={`${user?.full_name}, ${phoneFr(user?.phone)}`}>
+            <Avatar name={user?.full_name} size={36} />
+          </Link>
         </div>
-      </aside>
+      </header>
       <div className="main">
         <div className="topbar">
-          <div className="topbar-logo">
-            <Logo />
-          </div>
+          <Logo />
           <button className="bell" onClick={() => setOpen(true)} aria-label="Notifications">
-            <Icon name="bell" size={21} />{unread > 0 && <span className="bell-n">{unread > 9 ? "9+" : unread}</span>}
+            <Icon name="bell" size={19} />{unread > 0 && <span className="bell-n">{unread > 9 ? "9+" : unread}</span>}
           </button>
         </div>
         <main className="content">
-          <div key={loc.pathname} className="page-enter">
-            <Outlet />
-          </div>
+          <Outlet />
         </main>
       </div>
       <nav className="tabbar">
         {items.slice(0, 2).map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end}>
             <Icon name={n.icon} size={22} />
-            {n.label.split(" ")[0]}
+            {n.to === "/app" ? "Collectes" : n.label}
           </NavLink>
         ))}
         <NavLink to="/nouvelle" className="tab-plus" aria-label="Nouvelle collecte">

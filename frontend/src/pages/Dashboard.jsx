@@ -38,7 +38,6 @@ export default function Dashboard({ archived }) {
           onChange={(v) => nav(v === "open" ? "/app" : "/archives")}
           options={[{ value: "open", label: "En cours" }, { value: "closed", label: "Archivées" }]}
         />
-        <LinkButton to="/nouvelle" className="hide-mobile">+ Nouvelle collecte</LinkButton>
       </div>
 
       {!archived && list.length > 0 && (
@@ -58,7 +57,7 @@ export default function Dashboard({ archived }) {
           {archived ? "Les collectes clôturées apparaîtront ici avec leur rapport PDF." : "Lance la cotisation de ton prochain événement, ou ouvre le lien qu'un proche t'a envoyé."}
         </Empty>
       ) : (
-        <div className="cards-grid stagger">
+        <div className="cards-grid">
           {list.map((c) => <CollecteCard key={c.id} c={c} />)}
         </div>
       )}

@@ -73,7 +73,7 @@ export default function Closing() {
 
   return (
     <div className="page narrow">
-      <PageHead kicker="Clôture" title="Bilan de la collecte" back={`/collectes/${id}`} />
+      <PageHead title="Bilan de la collecte" back={`/collectes/${id}`} />
       <Card>
         <div className="stats-row">
           <Stat label="Collecté" value={short(c.stats.collected)} tone="plum" />
@@ -116,7 +116,7 @@ export default function Closing() {
             <CelebrationScene className="thanks-illu" />
             <div className="kicker">Terminé</div>
             <h2>Merci à tous</h2>
-            <p className="muted">Collecte clôturée · archivée le {dateFr(c.closed_at)} · tout est payé et tracé</p>
+            <p className="muted">Collecte clôturée et archivée le {dateFr(c.closed_at)}. Tout est payé et tracé.</p>
             {isOrg && (
               <AiNote title="Remerciement (IA)" loading={loadingAi} onRefresh={genThanks}>
                 <textarea rows={3} value={thanks} onChange={(e) => setThanks(e.target.value)} />

@@ -153,7 +153,7 @@ export default function Create() {
 
   return (
     <div className="page narrow">
-      <PageHead kicker={`Nouvelle collecte · ${step + 1}/3`} title={STEPS[step]} back={step === 0 ? "/app" : undefined} />
+      <PageHead title="Nouvelle collecte" back={step === 0 ? "/app" : undefined} />
       <Stepper step={step} />
 
       {step === 0 && (

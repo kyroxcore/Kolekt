@@ -38,8 +38,8 @@ export default function Validation() {
           <h2>{p.vendor.service} payé</h2>
           <div className="ticket">
             <div className="money-lg">{fmt(p.amount)}</div>
-            <div className="muted">{opLabel(p.operator)} {phoneFr(p.vendor.phone)} · Réf #{p.reference}</div>
-            <div className="muted">{p.vendor.holder_name} · {dateFr(p.executed_at)} {timeFr(p.executed_at)}</div>
+            <div className="muted">{opLabel(p.operator)} {phoneFr(p.vendor.phone)}, réf. {p.reference}</div>
+            <div className="muted">{p.vendor.holder_name}, le {dateFr(p.executed_at)} à {timeFr(p.executed_at)}</div>
           </div>
           {p.mode === "transfer" ? (
             <>
@@ -70,8 +70,8 @@ export default function Validation() {
         <div className="valbox">
           <Tag tone="plum">{p.vendor.service}</Tag>
           <div className="money-xl dark">{fmt(p.amount)}</div>
-          <div className="muted">vers {opLabel(p.operator)} {phoneFr(p.vendor.phone)} · <b>{p.vendor.holder_name}</b></div>
-          <div className="muted">{p.collecte.title} · demandé par {p.requested_by.full_name}{p.reason ? ` · « ${p.reason} »` : ""}</div>
+          <div className="muted">vers {opLabel(p.operator)} {phoneFr(p.vendor.phone)}, <b>{p.vendor.holder_name}</b></div>
+          <div className="muted">{p.collecte.title}, demandé par {p.requested_by.full_name}{p.reason ? ` : « ${p.reason} »` : ""}</div>
           <div className="muted">{p.mode === "transfer" ? "Transfert direct" : "Payé hors appli (justificatif joint)"}</div>
           {p.proof_url && <a className="link-btn" href={p.proof_url} target="_blank" rel="noreferrer">Voir le justificatif</a>}
         </div>

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import {
-  AiNote, Avatar, Button, Card, ErrorBox, Field, LinkButton, Loader, Meter, Modal, OperatorPicker, RoleTag, Ring,
+  AiNote, Avatar, Button, Card, ErrorBox, Field, LinkButton, Loader, Meter, Modal, OperatorPicker, RoleTag,
   Segmented, Stat, Tag, useApi, useToast,
 } from "../components/ui";
+import Weave from "../components/Weave";
 import { CountUp } from "../components/motion";
-import { dateFr, daysLeftLabel, fmt, opLabel, pct, short, timeFr, phoneFr } from "../utils";
+import { dateFr, daysLeftLabel, fmt, opLabel, pct, short, timeFr, phoneFr, capFirst } from "../utils";
 
 export const VENDOR_STATE = {
   paid: { label: "Payé", tone: "mint" },
@@ -31,7 +32,7 @@ function Transparency({ c, refEl }) {
     <Card className="board" ref={refEl}>
       <div className="board-head">
         <h3>Tableau transparent</h3>
-        <span className="live"><i /> en direct</span>
+        <span className="live"><i /> Mis à jour en direct</span>
       </div>
       <Segmented small value={tab} onChange={setTab} options={[
         { value: "contrib", label: `Contributions (${c.contributions.length})` },
@@ -40,12 +41,12 @@ function Transparency({ c, refEl }) {
         { value: "audit", label: "Journal" },
       ]} />
       {tab === "contrib" && (
-        <ul className="ledger stagger">
+        <ul className="ledger">
           {c.contributions.length === 0 && <li className="muted">Aucune contribution pour l'instant.</li>}
           {c.contributions.map((k) => (
             <li key={k.id}>
               <Avatar name={k.contributor} size={30} />
-              <span className="grow"><b>{k.contributor}</b><small>{dateFr(k.created_at, { day: "2-digit", month: "short" })} · {timeFr(k.created_at)} · {opLabel(k.operator)}</small></span>
+              <span className="grow"><b>{k.contributor}</b><small>{dateFr(k.created_at, { day: "2-digit", month: "short" })} à {timeFr(k.created_at)}, {opLabel(k.operator)}</small></span>
               <b className="plus">+{fmt(k.amount)}</b>
             </li>
           ))}
@@ -57,7 +58,7 @@ function Transparency({ c, refEl }) {
             <li key={m.id}>
               <span className={`dot ${m.paid_total ? "ok" : "no"}`} />
               <span className="grow"><b>{m.full_name}</b><small>{m.role === "validator" ? "Validateur" : "Membre"}</small></span>
-              {m.paid_total ? <Tag tone="mint">Payé · {fmt(m.paid_total)}</Tag> : <Tag tone="neutral">Pas encore</Tag>}
+              {m.paid_total ? <Tag tone="mint">Payé, {fmt(m.paid_total)}</Tag> : <Tag tone="neutral">Pas encore</Tag>}
             </li>
           ))}
           {c.stats.expected > c.members.length && (
@@ -73,7 +74,7 @@ function Transparency({ c, refEl }) {
               <span className={`dot ${p.status === "pending" ? "wait" : p.status === "rejected" ? "no" : "ok"}`} />
               <Link to={`/paiements/${p.id}`} className="grow">
                 <b>{p.vendor.service}</b>
-                <small>{p.vendor.holder_name} · {opLabel(p.operator)} {phoneFr(p.vendor.phone)} · {p.reference}{p.reason ? ` · ${p.reason}` : ""}</small>
+                <small>{p.vendor.holder_name}, {opLabel(p.operator)} {phoneFr(p.vendor.phone)}, réf. {p.reference}{p.reason ? `. ${p.reason}` : ""}</small>
               </Link>
               <span className="right-col">
                 <b className="minus">−{fmt(p.amount)}</b>
@@ -260,14 +261,14 @@ function VendorList({ c, organizer, onApprove }) {
               <Tag tone={st.tone}>{st.label}</Tag>
             </div>
             <div className="vendor-meta">
-              <span>{v.holder_name} · {opLabel(v.operator)}</span>
+              <span>{v.holder_name}, {opLabel(v.operator)}</span>
               <b>{fmt(v.budget)}</b>
             </div>
             <Meter value={v.funded} max={v.budget} tone={v.state === "paid" ? "mint" : v.state === "ready" ? "sun" : "coral"} />
             <div className="vendor-foot">
               <small>{v.state === "paid" ? "Versé" : `${v.percent}% financé`}</small>
-              {organizer && v.state === "ready" && <Link className="link-btn" to={`/collectes/${c.id}/payer-prestataire?vendor=${v.id}`}>Payer →</Link>}
-              {v.state === "validating" && <Link className="link-btn" to={`/paiements/${v.pending_payout_id}`}>Voir la demande →</Link>}
+              {organizer && v.state === "ready" && <Link className="link-btn" to={`/collectes/${c.id}/payer-prestataire?vendor=${v.id}`}>Payer</Link>}
+              {v.state === "validating" && <Link className="link-btn" to={`/paiements/${v.pending_payout_id}`}>Voir la demande</Link>}
               {v.state === "unapproved" && (
                 <span className="muted">
                   {v.approvals_count}/{c.required_approvals}
@@ -319,38 +320,31 @@ export default function CollecteView() {
           </div>
         </div>
         <div className="kicker light">
-          {isOrg ? "Organisateur · tu organises" : role === "validator" ? "Validateur · tu participes et valides" : "Participant · tu participes"}
+          {isOrg ? "Tu organises cette collecte" : role === "validator" ? "Tu participes et tu valides les paiements" : "Tu participes à cette collecte"}
         </div>
         <h1>{c.title}</h1>
-        <div className="hero-sub">{c.event_type} · {c.mode === "simple" ? "Mode simple" : "Événement"} · {closed ? "Clôturée" : daysLeftLabel(c.stats.days_left)}</div>
+        <div className="hero-sub">{c.event_type}, {c.mode === "simple" ? "mode simple" : "mode événement"}. {closed ? "Collecte clôturée." : `${capFirst(daysLeftLabel(c.stats.days_left))}.`}</div>
 
-        {isOrg ? (
+        <div className="hero-money">
+          <span className="money-xl"><CountUp value={c.stats.collected} format={fmt} /></span>
+          <span>réunis sur {fmt(c.goal)}</span>
+        </div>
+        <Weave light parts={[...c.contributions].reverse().map((k) => ({ id: k.id, amount: k.amount, label: `${k.contributor}, ${fmt(k.amount)}` }))} goal={c.goal} />
+        <div className="weave-legend">
+          <span><b>{c.stats.payers}</b> {c.stats.payers > 1 ? "ont payé" : "a payé"} sur {c.stats.expected} attendus</span>
+          <span><b>{progress} %</b> de l'objectif</span>
+        </div>
+        {isOrg && (
           <div className="hero-kpis">
-            <Stat label="Collecté" value={<CountUp value={c.stats.collected} format={short} />} />
-            <Stat label="Payé" value={<CountUp value={c.stats.paid_out} format={short} />} />
-            <Stat label="Dispo" value={<CountUp value={c.stats.available} format={short} />} />
-            <Ring value={progress} size={86} stroke={9} color="var(--sun)" track="rgba(255,255,255,.18)">
-              <span className="ring-light">{progress}%</span>
-            </Ring>
-          </div>
-        ) : (
-          <div className="hero-part-body">
-            <Ring value={progress} size={104} stroke={10} color="var(--sun)" track="rgba(255,255,255,.18)">
-              <span className="ring-light">{progress}%</span>
-            </Ring>
-            <div>
-              <div className="muted-light">Réuni sur l'objectif</div>
-              <div className="money-xl"><CountUp value={c.stats.collected} format={fmt} /></div>
-              <div className="muted-light">/ {fmt(c.goal)}</div>
-              <div className="muted-light">{c.stats.expected} participants · {c.stats.payers} ont payé</div>
-            </div>
+            <Stat label="Versé aux prestataires" value={<CountUp value={c.stats.paid_out} format={short} />} />
+            <Stat label="Disponible" value={<CountUp value={c.stats.available} format={short} />} />
           </div>
         )}
       </header>
 
       {closed && (
         <Link to={`/collectes/${c.id}/cloture`} className="banner">
-          Collecte clôturée : voir le bilan, les remerciements et le rapport PDF →
+          <span>Collecte clôturée</span><span>Voir le bilan, les remerciements et le rapport PDF</span>
         </Link>
       )}
 
@@ -360,7 +354,7 @@ export default function CollecteView() {
             <Card className="mypart">
               <div className="mypart-row">
                 <span>Ma part</span>
-                {c.me.paid_total ? <Tag tone="mint">Payée · {fmt(c.me.paid_total)}</Tag> : <Tag tone="coral">À payer{c.share_amount ? ` · ${fmt(c.share_amount)}` : ""}</Tag>}
+                {c.me.paid_total ? <Tag tone="mint">Payée, {fmt(c.me.paid_total)}</Tag> : <Tag tone="coral">À payer{c.share_amount ? `, ${fmt(c.share_amount)}` : ""}</Tag>}
               </div>
               <div className="mypart-row">
                 <span>Organisateur</span>
@@ -378,13 +372,13 @@ export default function CollecteView() {
               <h3>À approuver</h3>
               {pending.filter((p) => c.me.pending_decisions.includes(p.id)).map((p) => (
                 <Link key={p.id} to={`/paiements/${p.id}`} className="approve-item">
-                  <span><b>{p.vendor.service}</b><small>{fmt(p.amount)} → {p.vendor.holder_name}</small></span>
+                  <span><b>{p.vendor.service}</b><small>{fmt(p.amount)} pour {p.vendor.holder_name}</small></span>
                   <span className="btn btn-primary sm">Examiner</span>
                 </Link>
               ))}
               {c.vendors.filter((v) => v.state === "unapproved" && !v.i_approved).map((v) => (
                 <div key={v.id} className="approve-item">
-                  <span><b>Nouveau bénéficiaire : {v.service}</b><small>{v.holder_name} · {opLabel(v.operator)} {phoneFr(v.phone)} · {fmt(v.budget)}</small></span>
+                  <span><b>Nouveau bénéficiaire : {v.service}</b><small>{v.holder_name}, {opLabel(v.operator)} {phoneFr(v.phone)}, {fmt(v.budget)}</small></span>
                   <Button variant="primary" className="sm" onClick={() => approveVendor(v.id)}>Approuver</Button>
                 </div>
               ))}

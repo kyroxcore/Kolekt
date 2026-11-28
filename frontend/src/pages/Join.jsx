@@ -30,14 +30,14 @@ export default function Join() {
     <div className="public">
       <Link to="/"><Logo /></Link>
       <div className="public-card">
-        <div className="kicker">{c.event_type} · organisé par {c.organizer}</div>
+        <div className="kicker">{c.event_type} organisé par {c.organizer}</div>
         <h1>{c.title}</h1>
         <div className="public-progress">
           <Ring value={pct(c.collected, c.goal)} size={110} stroke={11} />
           <div>
             <div className="money-lg">{fmt(c.collected)}</div>
             <div className="muted">réunis sur {fmt(c.goal)}</div>
-            <div className="muted">{c.participants} participants · {daysLeftLabel(days)}</div>
+            <div className="muted">{c.participants} participants, {daysLeftLabel(days)}</div>
           </div>
         </div>
         {c.share_amount && <p className="note">Part {c.share_type === "fixed" ? "fixe" : "suggérée"} : <b>{fmt(c.share_amount)}</b></p>}

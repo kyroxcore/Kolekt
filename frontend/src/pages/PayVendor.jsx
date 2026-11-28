@@ -50,7 +50,7 @@ export default function PayVendor() {
 
   return (
     <div className="page narrow">
-      <PageHead kicker="Payer un prestataire" title="Mode de paiement" back={`/collectes/${id}`} />
+      <PageHead title="Payer un prestataire" back={`/collectes/${id}`} />
       {payable.length === 0 ? (
         <Empty title="Tous les prestataires sont payés" />
       ) : (
@@ -71,7 +71,7 @@ export default function PayVendor() {
                 <div>
                   <b>{v.service}</b>
                   <span className="muted">Titulaire : {v.holder_name}</span>
-                  <span className="muted">{opLabel(v.operator)} · {phoneFr(v.phone)}</span>
+                  <span className="muted">{opLabel(v.operator)} {phoneFr(v.phone)}</span>
                 </div>
                 <div className="money-lg">{fmt(amount)}</div>
               </div>

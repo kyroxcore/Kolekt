@@ -30,7 +30,7 @@ export default function Search() {
 
   return (
     <div className="page">
-      <PageHead kicker="Recherche" title="Trouver une collecte" />
+      <PageHead title="Trouver une collecte" />
       <div className="searchbar big">
         <Icon name="search" size={18} />
         <input autoFocus placeholder="Titre ou type d'événement…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -56,7 +56,7 @@ export default function Search() {
       {loading && !data ? <Loader /> : list.length === 0 ? (
         <Empty title="Aucune collecte trouvée">Essaie un autre mot-clé ou retire un filtre.</Empty>
       ) : (
-        <div className="cards-grid stagger">{list.map((c) => <CollecteCard key={c.id} c={c} />)}</div>
+        <div className="cards-grid">{list.map((c) => <CollecteCard key={c.id} c={c} />)}</div>
       )}
     </div>
   );

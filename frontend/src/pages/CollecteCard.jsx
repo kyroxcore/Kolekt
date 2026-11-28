@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { download } from "../api";
-import { RoleTag, Ring, Tag } from "../components/ui";
+import Weave from "../components/Weave";
+import { RoleTag, Tag } from "../components/ui";
 import { dateFr, fmt, pct } from "../utils";
 
 export default function CollecteCard({ c }) {
@@ -10,36 +11,37 @@ export default function CollecteCard({ c }) {
   const paid = c.my_paid > 0;
   return (
     <Link to={`/collectes/${c.id}`} className={`ccard ${closed ? "closed" : ""}`}>
-      <Ring value={progress} size={64} stroke={7} color={closed ? "var(--mint)" : mine ? "var(--coral)" : "var(--plum-3)"}>
-        <span className="ring-small">{closed ? "✓" : `${progress}%`}</span>
-      </Ring>
       <div className="ccard-body">
         <div className="ccard-top">
           <span className="ccard-type">{c.event_type}</span>
           {closed ? <Tag tone="mint">Clôturée</Tag> : <RoleTag role={c.role === "validator" ? "validator" : c.role} />}
         </div>
         <h3>{c.title}</h3>
+      </div>
+      <Weave size="sm" value={c.collected} goal={c.goal} />
+      <div className="ccard-foot">
         {closed ? (
-          <p className="muted">
-            {fmt(c.collected)} · {dateFr(c.closed_at, { day: "numeric", month: "short" })} · {mine ? "Organisateur" : "Participant"}
-          </p>
+          <span className="muted">
+            <b>{fmt(c.collected)}</b> réunis, clôturée le {dateFr(c.closed_at, { day: "numeric", month: "short" })}
+          </span>
         ) : mine ? (
-          <p className="muted">
-            <b className="ink">{fmt(c.collected)}</b> / {fmt(c.goal)}
-          </p>
+          <span className="muted">
+            <b>{fmt(c.collected)}</b> sur {fmt(c.goal)}
+          </span>
         ) : (
-          <p className={paid ? "ok-text" : "due-text"}>Ta part : {paid ? `payée ✓ (${fmt(c.my_paid)})` : "à payer"}</p>
+          <span className={paid ? "ok-text" : "due-text"}>{paid ? `Ta part est payée (${fmt(c.my_paid)})` : "Ta part reste à payer"}</span>
+        )}
+        {closed ? (
+          <button
+            className="icon-btn pdf" title="Télécharger le rapport PDF"
+            onClick={(e) => { e.preventDefault(); download(`/collectes/${c.id}/report.pdf`, `rapport-${c.slug}.pdf`); }}
+          >
+            PDF
+          </button>
+        ) : (
+          <span className="muted">{progress} %</span>
         )}
       </div>
-      {closed && (
-        <button
-          className="icon-btn pdf" title="Rapport PDF"
-          onClick={(e) => { e.preventDefault(); download(`/collectes/${c.id}/report.pdf`, `rapport-${c.slug}.pdf`); }}
-        >
-          PDF
-        </button>
-      )}
-      <span className="ccard-arrow">→</span>
     </Link>
   );
 }

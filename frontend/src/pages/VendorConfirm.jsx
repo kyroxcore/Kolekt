@@ -25,7 +25,7 @@ export default function VendorConfirm() {
       <div className="public-card center">
         <div className="kicker">Espace prestataire</div>
         <h1>{data.service}</h1>
-        <p className="muted">{data.holder_name} · {data.collecte}</p>
+        <p className="muted">{data.holder_name}, pour {data.collecte}</p>
         <div className="money-xl dark">{fmt(data.amount)}</div>
         <p className="muted">Réf #{data.reference}</p>
         {data.status === "confirmed" ? (

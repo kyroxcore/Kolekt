@@ -3,19 +3,57 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { Logo } from "../components/Layout";
-import { WelcomeScene } from "../components/Illustrations";
+import Weave from "../components/Weave";
+import { fmt } from "../utils";
 import { Button, ErrorBox, Field, LinkButton, Modal } from "../components/ui";
+
+/* Un exemple concret plutôt qu'une illustration : la caisse d'un mariage, telle qu'on la voit dans l'app. */
+const DEMO = [
+  { id: 1, who: "Tante Brigitte", when: "hier, 19 h 12", amount: 50000 },
+  { id: 2, who: "Tonton Félix", when: "hier, 21 h 40", amount: 25000 },
+  { id: 3, who: "Rachida", when: "aujourd'hui, 8 h 05", amount: 25000 },
+  { id: 4, who: "Les cousins de Ouidah", when: "aujourd'hui, 11 h 30", amount: 100000 },
+];
+const DEMO_COLORS = ["var(--curcuma)", "var(--bissap)", "var(--leaf)", "var(--sky)"];
+const DEMO_GOAL = 400000;
+
+function DemoCaisse() {
+  const total = DEMO.reduce((a, d) => a + d.amount, 0);
+  return (
+    <section className="demo-caisse" aria-label="Exemple de collecte">
+      <header>
+        <b>Mariage de Chantal</b>
+        <span>4 participants sur 12</span>
+      </header>
+      <div className="demo-amount">{fmt(total)}<small>sur {fmt(DEMO_GOAL)}</small></div>
+      <Weave light parts={DEMO.map((d) => ({ id: d.id, amount: d.amount, label: d.who }))} goal={DEMO_GOAL} />
+      <ul className="demo-list">
+        {DEMO.map((d, i) => (
+          <li key={d.id}>
+            <i style={{ background: DEMO_COLORS[i] }} />
+            <span>{d.who}<small>{d.when}</small></span>
+            <b>+{fmt(d.amount)}</b>
+          </li>
+        ))}
+      </ul>
+      <div className="demo-out">
+        <span>Traiteur Saveurs du Golfe, validé par 2 proches</span>
+        <span>{fmt(150000)} versés</span>
+      </div>
+    </section>
+  );
+}
 
 function AuthFrame({ kicker, title, children, aside }) {
   return (
     <div className="auth">
       <div className="auth-art">
         <Logo light />
-        <WelcomeScene className="auth-illu" />
         <div className="auth-art-copy">
           <h2>La cotisation de la famille, sans prise de tête.</h2>
           <p>Chacun paie sa part par mobile money, tout le monde voit la caisse, et l'argent va directement au traiteur, à la salle ou au DJ, après l'accord de deux proches.</p>
         </div>
+        <DemoCaisse />
         <div className="auth-chips">
           <span>MTN</span>
           <span>Moov</span>
@@ -24,7 +62,6 @@ function AuthFrame({ kicker, title, children, aside }) {
       </div>
       <div className="auth-panel">
         <div className="auth-card">
-          <div className="kicker">{kicker}</div>
           <h1>{title}</h1>
           {children}
         </div>
@@ -37,25 +74,19 @@ function AuthFrame({ kicker, title, children, aside }) {
 export function Welcome() {
   return (
     <div className="welcome">
-      <Logo light />
+      <Logo />
       <div className="welcome-body">
-        <WelcomeScene className="welcome-illu" />
-        <h1>
-          Cotisez ensemble,
-          <br />
-          <em>en toute confiance.</em>
-        </h1>
-        <p>Pour le mariage de la cousine, les funérailles de tonton ou la cotisation du quartier : chacun paie sa part depuis son téléphone, et tout le monde sait où va l'argent.</p>
-        <div className="welcome-actions">
-          <LinkButton to="/inscription" variant="sun">
-            Créer un compte
-          </LinkButton>
-          <LinkButton to="/connexion" variant="glass">
-            Se connecter
-          </LinkButton>
+        <div>
+          <h1>La caisse de l'événement, visible par toute la famille.</h1>
+          <p>Pour le mariage de la cousine, les funérailles de tonton ou la cotisation du quartier : chacun paie sa part depuis son téléphone, et tout le monde voit où va l'argent.</p>
+          <div className="welcome-actions">
+            <LinkButton to="/inscription">Créer un compte</LinkButton>
+            <LinkButton to="/connexion" variant="ghost">Se connecter</LinkButton>
+          </div>
         </div>
+        <DemoCaisse />
       </div>
-      <div className="welcome-foot">Version de démonstration · aucun vrai argent ne circule</div>
+      <div className="welcome-foot">Version de démonstration. Aucun vrai argent ne circule.</div>
     </div>
   );
 }

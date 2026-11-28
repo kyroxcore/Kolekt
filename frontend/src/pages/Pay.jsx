@@ -60,14 +60,14 @@ export default function Pay() {
 
   return (
     <div className="page narrow">
-      <PageHead kicker="Payer ma part" title="Mobile Money" back={`/collectes/${id}`} />
+      <PageHead title="Payer ma part" back={`/collectes/${id}`} />
       <form onSubmit={submit}>
         <Card className="stack">
           <div className="pay-for">
             <span className="muted">Pour</span>
             <b>{c.title}</b>
           </div>
-          <Field label="Montant" hint={fixed ? "Part fixe définie par l'organisateur" : c.share_amount ? "Suggéré · modifiable" : "Montant libre"}>
+          <Field label="Montant" hint={fixed ? "Part fixe définie par l'organisateur" : c.share_amount ? "Montant suggéré, tu peux le changer" : "Montant libre"}>
             <div className="money-input huge">
               <input inputMode="numeric" readOnly={fixed} required value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/\D/g, "") })} placeholder="5 000" />
@@ -94,7 +94,7 @@ export default function Pay() {
               options={[{ value: "name", label: "Oui" }, { value: "anon", label: "Anonyme" }]} />
           </Field>
           <ErrorBox error={error} />
-          <Button type="submit" disabled={!Number(form.amount)}>Confirmer le paiement · {fmt(form.amount)}</Button>
+          <Button type="submit" disabled={!Number(form.amount)}>Payer {fmt(form.amount)}</Button>
           <p className="note center">Mode test : un numéro se terminant par 13 simule un refus.</p>
         </Card>
       </form>
@@ -117,7 +117,7 @@ export function Receipt() {
           <span className="ticket-ref">Reçu #{r.reference}</span>
           <div className="money-lg">{fmt(r.amount)}</div>
           <div className="muted">
-            {r.collecte_title} · {dateFr(r.created_at, { day: "2-digit", month: "2-digit" })}
+            {r.collecte_title}, le {dateFr(r.created_at, { day: "2-digit", month: "2-digit" })}
           </div>
           <dl className="kv small">
             <div><dt>Opérateur</dt><dd>{opLabel(r.operator)}</dd></div>

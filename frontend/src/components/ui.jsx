@@ -1,7 +1,7 @@
 import { createContext, forwardRef, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { FaceAvatar, WaitingScene } from "./Illustrations";
+import { FaceAvatar } from "./Illustrations";
 import Icon from "./Icons";
 import { OPERATORS, ROLE, pct } from "../utils";
 
@@ -126,7 +126,6 @@ export function PageHead({ kicker, title, back, actions, tone }) {
 export function Empty({ title, children }) {
   return (
     <div className="empty">
-      <WaitingScene className="empty-illu" />
       <b>{title}</b>
       {children && <p>{children}</p>}
     </div>

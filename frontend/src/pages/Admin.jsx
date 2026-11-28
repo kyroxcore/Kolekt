@@ -19,7 +19,7 @@ export default function Admin() {
   const audit = data.audit.filter((a) => !filter || `${a.label} ${a.collecte_title} ${a.actor}`.toLowerCase().includes(filter.toLowerCase()));
   return (
     <div className="page">
-      <PageHead kicker="Administration" title="Supervision"
+      <PageHead title="Supervision"
         actions={<Button variant="plum" onClick={() => setOpen(true)}>Signalements ({data.reports_open})</Button>} />
       <div className="stats-row four">
         <Card><Stat label="Collectes" value={data.collectes} tone="plum" /><small className="muted">{data.collectes_open} en cours</small></Card>
@@ -36,7 +36,7 @@ export default function Admin() {
           {audit.map((a) => (
             <li key={a.id}>
               <span className={`dot ${a.level}`} />
-              <span className="grow"><b>{a.label}</b><small>{a.collecte_title || "—"} · {a.actor || "Système"}</small></span>
+              <span className="grow"><b>{a.label}</b><small>{a.collecte_title || "Sans collecte"}, par {a.actor || "le système"}</small></span>
               <span className="muted nowrap">{dateFr(a.created_at, { day: "2-digit", month: "2-digit" })} {timeFr(a.created_at)}</span>
             </li>
           ))}
@@ -48,7 +48,7 @@ export default function Admin() {
             {reports.data.map((r) => (
               <li key={r.id}>
                 <span className={`dot ${r.resolved ? "ok" : "no"}`} />
-                <span className="grow"><b>{r.collecte}</b><small>{r.reporter} · {dateFr(r.created_at)} — {r.reason}</small></span>
+                <span className="grow"><b>{r.collecte}</b><small>{r.reporter}, le {dateFr(r.created_at)} : {r.reason}</small></span>
                 {r.resolved ? <Tag tone="mint">Traité</Tag> : <Button variant="soft" className="sm" onClick={() => resolve(r.id)}>Traiter</Button>}
               </li>
             ))}

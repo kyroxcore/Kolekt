@@ -28,3 +28,5 @@ export const phoneFr = (p) => {
   const m = d.match(/^\+229(\d{8,10})$/);
   return m ? `+229 ${m[1].replace(/(\d{2})(?=\d)/g, "$1 ")}` : p;
 };
+
+export const capFirst = (t = "") => t.charAt(0).toUpperCase() + t.slice(1);
